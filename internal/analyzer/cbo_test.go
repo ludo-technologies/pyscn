@@ -206,6 +206,7 @@ class HighlyCoupled(A):
 			options: &CBOOptions{
 				LowThreshold:    2,
 				MediumThreshold: 5,
+				IncludeImports:  true,
 			},
 			expectedCount: 1,
 			expectedCBO:   map[string]int{"HighlyCoupled": 6}, // A..F via import
@@ -413,16 +414,16 @@ class MyClass:
 
 func TestCBOAnalyzer_IgnoresImportedModuleConstants(t *testing.T) {
 	pythonCode := `
-import re
-import subprocess
-from pathlib import Path
+import regex
+import procs
+from models import Document
 
 class UsesModuleConstants:
-    def search_content(self, path: Path, pattern: str) -> bool:
-        return re.compile(pattern, re.DOTALL | re.MULTILINE).search(path.read_text()) is not None
+    def search_content(self, path: Document, pattern: str) -> bool:
+        return regex.compile(pattern, regex.DOTALL | regex.MULTILINE).search(path.read_text()) is not None
 
     def spawn(self) -> None:
-        subprocess.run(["python", "--version"], stdout=subprocess.PIPE, stderr=subprocess.STDOUT)
+        procs.run(["python", "--version"], stdout=procs.PIPE, stderr=procs.STDOUT)
 `
 
 	ast, err := parseCode(pythonCode)
@@ -435,7 +436,7 @@ class UsesModuleConstants:
 
 	assert.Equal(t, 0, results[0].CouplingCount)
 	assert.Empty(t, results[0].DependentClasses)
-	assert.Equal(t, 1, results[0].TypeHintDependencies, "Path is annotation-only")
+	assert.Equal(t, 1, results[0].TypeHintDependencies, "Document is annotation-only")
 }
 
 func TestCBOAnalyzer_IgnoresMixedCaseModuleConstants(t *testing.T) {
@@ -468,11 +469,11 @@ class Handler:
 func TestCBOAnalyzer_KeepsUppercaseConstructorDependencies(t *testing.T) {
 	pythonCode := `
 import httpx
-import uuid
+import ulid
 
 class BuildsAcronymClasses:
-    def create(self) -> tuple[uuid.UUID, httpx.URL]:
-        return uuid.UUID("12345678-1234-5678-1234-567812345678"), httpx.URL("https://example.com")
+    def create(self) -> tuple[ulid.ULID, httpx.URL]:
+        return ulid.ULID("01ARZ3NDEKTSV4RRFFQ69G5FAV"), httpx.URL("https://example.com")
 `
 
 	ast, err := parseCode(pythonCode)
@@ -484,7 +485,7 @@ class BuildsAcronymClasses:
 	require.Len(t, results, 1)
 
 	assert.Equal(t, 2, results[0].CouplingCount)
-	assert.Equal(t, []string{"httpx.URL", "uuid.UUID"}, results[0].DependentClasses)
+	assert.Equal(t, []string{"httpx.URL", "ulid.ULID"}, results[0].DependentClasses)
 }
 
 func TestCBOAnalyzer_DependencyIdentityContract(t *testing.T) {
@@ -705,36 +706,45 @@ class Service(contracts.Base):
 	assert.NotContains(t, service.DependentClasses, "contracts")
 }
 
-func TestCBOAnalyzer_IncludeImportsControlsStandardLibraryDependencies(t *testing.T) {
+func TestCBOAnalyzer_StandardLibraryAndIncludeImports(t *testing.T) {
 	pythonCode := `
+import weakref
+import cProfile as prof
+from collections import OrderedDict
+from datetime import datetime, timedelta, timezone
 from pathlib import Path as FilePath
 
-class Reader:
-    path: FilePath
+import requests
+from keys import Key
 
-    def make_path(self) -> FilePath:
-        return FilePath("data.txt")
+
+class Paseto:
+    def __init__(self):
+        self.objects = weakref.WeakValueDictionary()
+        self.profile = prof.Profile()
+        self.cache = OrderedDict()
+        self.key = Key()
+        self.session = requests.Session()
+        self.home = FilePath("x")
+
+    def issue(self, seconds):
+        now = datetime.now(tz=timezone.utc)
+        return now + timedelta(seconds=seconds)
 `
 
 	tests := []struct {
 		name                     string
 		includeImports           bool
-		expectedCBO              int
-		expectedImportDeps       int
 		expectedDependentClasses []string
 	}{
 		{
-			name:                     "include stdlib imports",
+			name:                     "standard library never counts",
 			includeImports:           true,
-			expectedCBO:              1,
-			expectedImportDeps:       1,
-			expectedDependentClasses: []string{"FilePath"},
+			expectedDependentClasses: []string{"Key", "requests.Session"},
 		},
 		{
-			name:                     "exclude stdlib imports",
+			name:                     "include_imports=false drops every imported class",
 			includeImports:           false,
-			expectedCBO:              0,
-			expectedImportDeps:       0,
 			expectedDependentClasses: []string{},
 		},
 	}
@@ -747,15 +757,15 @@ class Reader:
 			options := DefaultCBOOptions()
 			options.IncludeImports = tt.includeImports
 
-			results, err := NewCBOAnalyzer(options).AnalyzeClasses(ast, "reader.py")
+			results, err := NewCBOAnalyzer(options).AnalyzeClasses(ast, "m.py")
 			require.NoError(t, err)
 			require.Len(t, results, 1)
 
-			reader := results[0]
-			assert.Equal(t, "Reader", reader.ClassName)
-			assert.Equal(t, tt.expectedCBO, reader.CouplingCount)
-			assert.Equal(t, tt.expectedImportDeps, reader.ImportDependencies)
-			assert.Equal(t, tt.expectedDependentClasses, reader.DependentClasses)
+			paseto := results[0]
+			assert.Equal(t, "Paseto", paseto.ClassName)
+			assert.Equal(t, tt.expectedDependentClasses, paseto.DependentClasses)
+			assert.Equal(t, len(tt.expectedDependentClasses), paseto.CouplingCount)
+			assert.Equal(t, len(tt.expectedDependentClasses), paseto.ImportDependencies)
 		})
 	}
 }
@@ -1184,11 +1194,11 @@ class ClassBindingUser:
 
 func TestCBOAnalyzer_NonAliasedModuleMembersAreNotGrouped(t *testing.T) {
 	pythonCode := `
-import datetime
+import arrow
 
 class Scheduler:
     def now(self):
-        return datetime.datetime.now()
+        return arrow.Arrow.now()
 `
 
 	ast, err := parseCode(pythonCode)
@@ -1202,7 +1212,7 @@ class Scheduler:
 	require.Len(t, results, 1)
 
 	scheduler := results[0]
-	assert.Equal(t, []string{"datetime.datetime"}, scheduler.DependentClasses)
+	assert.Equal(t, []string{"arrow.Arrow"}, scheduler.DependentClasses)
 	assert.Equal(t, 1, scheduler.CouplingCount)
 }
 
@@ -1276,32 +1286,6 @@ class Consumer:
 	assert.Equal(t, 0, consumer.CouplingCount)
 }
 
-func TestCBOAnalyzer_KnownLowercaseStdlibClassesStillCount(t *testing.T) {
-	// Well-known stdlib classes that break the CapWords convention remain
-	// counted via the explicit allowlist.
-	pythonCode := `
-import datetime
-from collections import deque
-
-class Scheduler:
-    def setup(self):
-        self.queue = deque()
-        self.started = datetime.datetime(2024, 1, 1)
-`
-
-	ast, err := parseCode(pythonCode)
-	require.NoError(t, err)
-
-	results, err := NewCBOAnalyzer(DefaultCBOOptions()).AnalyzeClasses(ast, "scheduler.py")
-	require.NoError(t, err)
-	require.Len(t, results, 1)
-
-	scheduler := results[0]
-	assert.Equal(t, "Scheduler", scheduler.ClassName)
-	assert.Contains(t, scheduler.DependentClasses, "deque")
-	assert.Contains(t, scheduler.DependentClasses, "datetime.datetime")
-}
-
 func TestCBOAnalyzer_CallHeuristicJudgesOriginalImportedName(t *testing.T) {
 	// Aliases resolve to the original imported name before applying the
 	// CapWords heuristic: a function aliased to CapWords stays excluded and a
@@ -1333,13 +1317,13 @@ func TestCBOAnalyzer_ImportedClassMethodCallsCountClassCoupling(t *testing.T) {
 	// coupling: the dependency is recorded as the class part of the dotted
 	// name, not the method and not nothing.
 	pythonCode := `
-from pathlib import Path
-import datetime
+from yarl import URL
+import arrow
 
 class Worker:
     def run(self):
-        here = Path.cwd()
-        now = datetime.datetime.now()
+        here = URL.build()
+        now = arrow.Arrow.now()
 `
 
 	ast, err := parseCode(pythonCode)
@@ -1351,7 +1335,7 @@ class Worker:
 
 	worker := results[0]
 	assert.Equal(t, "Worker", worker.ClassName)
-	assert.Equal(t, []string{"Path", "datetime.datetime"}, worker.DependentClasses)
+	assert.Equal(t, []string{"URL", "arrow.Arrow"}, worker.DependentClasses)
 	assert.Equal(t, 2, worker.CouplingCount)
 }
 
@@ -1768,12 +1752,12 @@ func TestCBOAnalyzer_TypeHintsDoNotCountAsCoupling(t *testing.T) {
 	// breakdown but never contribute to CouplingCount or the risk level,
 	// regardless of `from __future__ import annotations`.
 	pythonCode := `
-from pathlib import Path
+from upath import UPath
 from pydantic import BaseModel, Field, FilePath
 
 class MySettings(BaseModel):
     input_path: FilePath = Field(title="Input path")
-    output_path: Path = Field(title="Output path")
+    output_path: UPath = Field(title="Output path")
 `
 
 	ast, err := parseCode(pythonCode)
@@ -1786,7 +1770,7 @@ class MySettings(BaseModel):
 	settings := results[0]
 	assert.Equal(t, 2, settings.CouplingCount)
 	assert.ElementsMatch(t, []string{"BaseModel", "Field"}, settings.DependentClasses)
-	assert.Equal(t, 2, settings.TypeHintDependencies, "FilePath and Path stay visible in the breakdown")
+	assert.Equal(t, 2, settings.TypeHintDependencies, "FilePath and UPath stay visible in the breakdown")
 	assert.Equal(t, "low", settings.RiskLevel)
 }
 
@@ -1794,13 +1778,13 @@ func TestCBOAnalyzer_TypeHintsStillCountRuntimeUsage(t *testing.T) {
 	// A name that is actually used at runtime (instantiated, called, or
 	// accessed) keeps counting even when it also appears in an annotation.
 	pythonCode := `
-import ast
+import astroid
 
 class Visitor:
-    node: ast.AST
+    node: astroid.NodeNG
 
     def visit(self):
-        return ast.Call()
+        return astroid.Call()
 `
 
 	astTree, err := parseCode(pythonCode)
@@ -1811,7 +1795,7 @@ class Visitor:
 	require.Len(t, results, 1)
 
 	visitor := results[0]
-	assert.Equal(t, []string{"ast.Call"}, visitor.DependentClasses)
+	assert.Equal(t, []string{"astroid.Call"}, visitor.DependentClasses)
 	assert.Equal(t, 1, visitor.CouplingCount)
 	assert.Equal(t, 1, visitor.TypeHintDependencies)
 }

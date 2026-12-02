@@ -72,7 +72,6 @@ type CBOAnalyzer struct {
 	options          *CBOOptions
 	builtinTypes     map[string]bool
 	builtinFunctions map[string]bool
-	standardLibs     map[string]bool
 	importedNames    map[string]string         // alias -> module.name mapping
 	namespaceAliases map[string]string         // module.name -> alias mapping (alias imports and module-like from-imports)
 	regexCache       map[string]*regexp.Regexp // pattern -> compiled regex cache
@@ -123,14 +122,12 @@ func NewCBOAnalyzer(options *CBOOptions) *CBOAnalyzer {
 		options:          options,
 		builtinTypes:     make(map[string]bool),
 		builtinFunctions: make(map[string]bool),
-		standardLibs:     make(map[string]bool),
 		importedNames:    make(map[string]string),
 		namespaceAliases: make(map[string]string),
 		regexCache:       make(map[string]*regexp.Regexp),
 	}
 
 	analyzer.initializeBuiltinTypes()
-	analyzer.initializeStandardLibs()
 
 	return analyzer
 }
@@ -814,8 +811,8 @@ func (a *CBOAnalyzer) shouldIncludeDependency(className string) bool {
 // callDependencyName returns the portion of a called dotted name that refers
 // to a class, or "" when the reference does not read as class coupling. The
 // class part is found by trying dotted prefixes from longest to shortest, so
-// class-method calls couple to the class itself: Path.cwd() -> Path,
-// datetime.datetime.now() -> datetime.datetime. Locally defined classes are
+// class-method calls couple to the class itself: URL.build() -> URL,
+// arrow.Arrow.now() -> arrow.Arrow. Locally defined classes are
 // matched structurally; imported names carry no type information in
 // single-file analysis, so they only count when a prefix reads as a class —
 // otherwise function calls like os.getcwd() or suppress() would be reported
@@ -861,22 +858,6 @@ func (a *CBOAnalyzer) callDependencyName(className string, allClasses map[string
 	return ""
 }
 
-// knownLowercaseClasses lists well-known standard library classes that do not
-// follow the PEP 8 CapWords convention and would otherwise be rejected by the
-// capitalization heuristic in looksLikeClassReference.
-var knownLowercaseClasses = map[string]bool{
-	"datetime.datetime":       true,
-	"datetime.date":           true,
-	"datetime.time":           true,
-	"datetime.timedelta":      true,
-	"datetime.timezone":       true,
-	"collections.defaultdict": true,
-	"collections.deque":       true,
-	"array.array":             true,
-	"socket.socket":           true,
-	"threading.local":         true,
-}
-
 // resolveImportedName expands an alias or module-qualified name to the full
 // imported path (e.g. "FilePath" -> "pathlib.Path", "os.getcwd" -> "os.getcwd").
 func (a *CBOAnalyzer) resolveImportedName(name string) string {
@@ -903,9 +884,6 @@ func (a *CBOAnalyzer) looksLikeClassReference(name string) bool {
 // looksLikeClassName is looksLikeClassReference for an already resolved
 // dotted name, so it can be applied while imports are still being collected.
 func looksLikeClassName(resolved string) bool {
-	if knownLowercaseClasses[resolved] {
-		return true
-	}
 	leaf := strings.TrimLeft(dependencyLeafName(resolved), "_")
 	for _, r := range leaf {
 		// Only a clearly lower-case leading letter marks a function; uncased
@@ -1004,7 +982,12 @@ func (a *CBOAnalyzer) shouldIncludeDependencyForClass(className, ownerClass stri
 	if a.isTypeSystemDependency(className) {
 		return false
 	}
-	if !a.options.IncludeImports && a.isStandardLibraryDependency(className) {
+	// Standard-library types (datetime, Path, OrderedDict) are part of the
+	// language platform, like builtins, not collaborators of the class.
+	if a.isStandardLibraryDependency(className) {
+		return false
+	}
+	if !a.options.IncludeImports && a.isImportedDependency(className) {
 		return false
 	}
 	return true
@@ -1137,22 +1120,11 @@ func (a *CBOAnalyzer) isStandardLibraryDependency(className string) bool {
 		return false
 	}
 
-	if imported, exists := a.importedNames[className]; exists {
-		return a.standardLibraryRoot(imported)
+	if !a.isImportedDependency(className) && !strings.Contains(className, ".") {
+		return false
 	}
-	if strings.Contains(className, ".") {
-		return a.standardLibraryRoot(className)
-	}
-
-	return false
-}
-
-func (a *CBOAnalyzer) standardLibraryRoot(className string) bool {
-	root := className
-	if strings.Contains(root, ".") {
-		root = strings.SplitN(root, ".", 2)[0]
-	}
-	return a.standardLibs[root]
+	root, _, _ := strings.Cut(a.resolveImportedName(className), ".")
+	return standardLibraryModules[root]
 }
 
 func (a *CBOAnalyzer) typeSystemRoot(className string) bool {
@@ -1395,20 +1367,6 @@ func (a *CBOAnalyzer) initializeBuiltinTypes() {
 
 	for _, builtin := range builtinFunctions {
 		a.builtinFunctions[builtin] = true
-	}
-}
-
-// initializeStandardLibs initializes common standard library modules
-func (a *CBOAnalyzer) initializeStandardLibs() {
-	stdlibs := []string{
-		"os", "sys", "re", "json", "datetime", "collections", "itertools",
-		"functools", "operator", "math", "random", "string", "io", "pathlib",
-		"unittest", "logging", "argparse", "configparser", "urllib", "http",
-		"abc", "typing", "typing_extensions",
-	}
-
-	for _, stdlib := range stdlibs {
-		a.standardLibs[stdlib] = true
 	}
 }
 
