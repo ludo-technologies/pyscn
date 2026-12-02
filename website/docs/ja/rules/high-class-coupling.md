@@ -87,7 +87,7 @@ class OrderService:
 | [`cbo.medium_threshold`](../configuration/reference.md#cbo) | `7` | この値を超えると高リスクとなります。 |
 | [`cbo.min_cbo`](../configuration/reference.md#cbo) | `0` | 結合度がこの値未満のクラスはレポートから除外されます。 |
 | [`cbo.include_builtins`](../configuration/reference.md#cbo) | `false` | 組み込み型（`list`、`dict`、`Exception` など）を依存としてカウントします。 |
-| [`cbo.include_imports`](../configuration/reference.md#cbo) | `true` | `import` 文を通じてのみ到達するクラスをカウントします。 |
+| [`cbo.include_imports`](../configuration/reference.md#cbo) | `true` | `import` 文を通じてのみ到達するクラスをカウントします。標準ライブラリのクラスは常にカウントしません。 |
 
 ## 参照
 

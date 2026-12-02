@@ -87,7 +87,7 @@ Si une classe a réellement besoin de nombreux collaborateurs, scindez-la par re
 | [`cbo.medium_threshold`](../configuration/reference.md#cbo) | `7` | Au-dessus de ce seuil, la classe est à risque élevé. |
 | [`cbo.min_cbo`](../configuration/reference.md#cbo) | `0` | Les classes dont le couplage est inférieur à cette valeur sont omises du rapport. |
 | [`cbo.include_builtins`](../configuration/reference.md#cbo) | `false` | Compter les types intégrés (`list`, `dict`, `Exception`, …) comme dépendances. |
-| [`cbo.include_imports`](../configuration/reference.md#cbo) | `true` | Compter les classes atteintes uniquement via des instructions `import`. |
+| [`cbo.include_imports`](../configuration/reference.md#cbo) | `true` | Compter les classes atteintes uniquement via des instructions `import`. Les classes de la bibliothèque standard ne sont jamais comptées. |
 
 ## Références
 
