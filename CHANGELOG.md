@@ -2,6 +2,16 @@
 
 ## [Unreleased]
 
+## [1.33.3] - 2026-12-02
+
+### Fixed
+- Never count standard-library classes in CBO, and make `include_imports = false` drop imported classes (#896)
+- Stop counting an except handler as an extra nesting level (#894)
+- Stop counting mixed-case module constants like `pygame.K_a` as classes in CBO (#893)
+- Treat a computed `getattr` over a class-level name table as stateless in LCOM4 (#890)
+- Skip package `__init__` modules that only re-export submodules in SRP analysis (#889)
+- Keep the project root inside a checkout with a root `__init__.py` (#888)
+
 ## [1.33.2] - 2026-11-08
 
 ### Fixed
