@@ -2,7 +2,7 @@
 
 ## [Unreleased]
 
-## [1.33.3] - 2026-12-02
+## [1.33.4] - 2026-12-02
 
 ### Fixed
 - Never count standard-library classes in CBO, and make `include_imports = false` drop imported classes (#896)
