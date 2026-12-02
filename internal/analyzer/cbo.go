@@ -74,6 +74,7 @@ type CBOAnalyzer struct {
 	builtinFunctions map[string]bool
 	importedNames    map[string]string         // alias -> module.name mapping
 	namespaceAliases map[string]string         // module.name -> alias mapping (alias imports and module-like from-imports)
+	relativeBindings map[string]bool           // names bound by relative imports (from .mod import name)
 	regexCache       map[string]*regexp.Regexp // pattern -> compiled regex cache
 }
 
@@ -90,6 +91,7 @@ const (
 type cboImportMaps struct {
 	importedNames    map[string]string
 	namespaceAliases map[string]string
+	relativeBindings map[string]bool
 }
 
 type cboDependencies struct {
@@ -150,6 +152,7 @@ func (a *CBOAnalyzer) AnalyzeClasses(ast *parser.Node, filePath string) ([]*CBOR
 	// cannot change dependency identity in the next file.
 	a.importedNames = imports.importedNames
 	a.namespaceAliases = imports.namespaceAliases
+	a.relativeBindings = imports.relativeBindings
 
 	var results []*CBOResult
 
@@ -649,6 +652,7 @@ func (a *CBOAnalyzer) collectImports(ast *parser.Node) cboImportMaps {
 	imports := cboImportMaps{
 		importedNames:    make(map[string]string),
 		namespaceAliases: make(map[string]string),
+		relativeBindings: make(map[string]bool),
 	}
 
 	a.walkNode(ast, func(node *parser.Node) bool {
@@ -686,6 +690,7 @@ func (a *CBOAnalyzer) collectImports(ast *parser.Node) cboImportMaps {
 			bind := func(alias, name string) {
 				full := module + "." + name
 				imports.importedNames[alias] = full
+				imports.relativeBindings[alias] = node.Level > 0
 				// "from pkg import mod" binds a namespace exactly like
 				// "import pkg.mod as mod", so its members must collapse the same
 				// way (see #732). The statement alone cannot tell a module from a
@@ -1121,6 +1126,10 @@ func (a *CBOAnalyzer) isStandardLibraryDependency(className string) bool {
 	}
 
 	if !a.isImportedDependency(className) && !strings.Contains(className, ".") {
+		return false
+	}
+	// "from .types import Widget" names a project module, whatever it is called.
+	if binding, _, _ := strings.Cut(className, "."); a.relativeBindings[binding] {
 		return false
 	}
 	root, _, _ := strings.Cut(a.resolveImportedName(className), ".")

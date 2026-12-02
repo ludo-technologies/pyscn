@@ -770,6 +770,27 @@ class Paseto:
 	}
 }
 
+func TestCBOAnalyzer_RelativeImportShadowingStdlibNameStillCounts(t *testing.T) {
+	pythonCode := `
+from .types import Widget
+from . import queue
+from .. import enum as kinds
+
+class Consumer:
+    def run(self):
+        return Widget(), queue.Job(), kinds.Color()
+`
+
+	ast, err := parseCode(pythonCode)
+	require.NoError(t, err)
+
+	results, err := NewCBOAnalyzer(DefaultCBOOptions()).AnalyzeClasses(ast, "consumer.py")
+	require.NoError(t, err)
+	require.Len(t, results, 1)
+
+	assert.Equal(t, []string{"Widget", "kinds", "queue"}, results[0].DependentClasses, "module-like bindings collapse to their namespace")
+}
+
 func TestCBOAnalyzer_QualifiedSameNameDependencyIsNotSelfReference(t *testing.T) {
 	pythonCode := `
 import models
