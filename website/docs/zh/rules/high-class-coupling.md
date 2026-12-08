@@ -87,7 +87,7 @@ class OrderService:
 | [`cbo.medium_threshold`](../configuration/reference.md#cbo) | `7` | 高于此值，类为高风险。 |
 | [`cbo.min_cbo`](../configuration/reference.md#cbo) | `0` | 耦合度低于此值的类将从报告中省略。 |
 | [`cbo.include_builtins`](../configuration/reference.md#cbo) | `false` | 是否将内置类型（`list`、`dict`、`Exception` 等）计为依赖。 |
-| [`cbo.include_imports`](../configuration/reference.md#cbo) | `true` | 是否将仅通过 `import` 语句引用的类计为依赖。 |
+| [`cbo.include_imports`](../configuration/reference.md#cbo) | `true` | 是否将仅通过 `import` 语句引用的类计为依赖。标准库中的类始终不计入。 |
 
 ## 参考
 

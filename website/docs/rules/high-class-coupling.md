@@ -87,7 +87,7 @@ If one class still legitimately needs many collaborators, split it by responsibi
 | [`cbo.medium_threshold`](../configuration/reference.md#cbo) | `7` | Above this, the class is high risk. |
 | [`cbo.min_cbo`](../configuration/reference.md#cbo) | `0` | Classes with coupling below this value are omitted from the report. |
 | [`cbo.include_builtins`](../configuration/reference.md#cbo) | `false` | Count built-in types (`list`, `dict`, `Exception`, …) as dependencies. |
-| [`cbo.include_imports`](../configuration/reference.md#cbo) | `true` | Count classes reached only through `import` statements. |
+| [`cbo.include_imports`](../configuration/reference.md#cbo) | `true` | Count classes reached only through `import` statements. Standard-library classes never count. |
 
 ## References
 

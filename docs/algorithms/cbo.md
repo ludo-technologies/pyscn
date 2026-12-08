@@ -184,10 +184,11 @@ By default, Python built-in types are not counted as dependencies (`IncludeBuilt
 
 ### Standard Library Exclusion
 
-When `IncludeImports=true` (the default), imported modules are included as dependencies. Setting `IncludeImports=false` excludes standard library modules.
+Classes from the Python standard library (`datetime`, `pathlib.Path`, `collections.OrderedDict`, `weakref.WeakValueDictionary`, ...) are never counted as dependencies. The module list is `standardLibraryModules` in `internal/analyzer/stdlib_modules.go`, shared with the dependency analyzer.
 
-Excluded standard library modules (`internal/analyzer/cbo.go:762-766`):
-`os`, `sys`, `re`, `json`, `datetime`, `collections`, `itertools`, `functools`, `operator`, `math`, `random`, `string`, `io`, `pathlib`, `unittest`, `logging`, `argparse`, `configparser`, `urllib`, `http`
+### Imported Classes
+
+When `IncludeImports=true` (the default), classes reached through `import` statements are counted. Setting `IncludeImports=false` excludes every imported class.
 
 ### Class Exclusion Patterns
 
