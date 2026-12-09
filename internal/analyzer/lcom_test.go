@@ -2398,6 +2398,35 @@ class Literal:
 	}
 }
 
+// TestLCOMAnalyzer_YieldFromOperand covers methods and fields reached only
+// through `yield from` (issue #900).
+func TestLCOMAnalyzer_YieldFromOperand(t *testing.T) {
+	r := analyzeLCOMClass(t, `
+class Report:
+    def __init__(self, title, rows):
+        self.title = title
+        self.rows = rows
+
+    def render(self):
+        yield from self._header()
+        yield from self._body()
+
+    def _header(self):
+        line = self.title.upper()
+        yield line
+
+    def _body(self):
+        for row in self.rows:
+            yield str(row)
+
+    def render_filtered(self):
+        yield from [str(r) for r in self.rows if r]
+`)
+	assert.Equal(t, 1, r.LCOM4)
+	assert.Equal(t, [][]string{{"_body", "_header", "render", "render_filtered"}}, r.MethodGroups)
+	assert.Equal(t, 1, r.ExcludedMethods, "only __init__ stays out of the graph")
+}
+
 func analyzeLCOMClass(t *testing.T, source string) *LCOMResult {
 	t.Helper()
 	parsed, err := parser.New().Parse(context.Background(), []byte(source))

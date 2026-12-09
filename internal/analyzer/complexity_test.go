@@ -537,6 +537,7 @@ func TestCalculateComplexity_ComprehensionsCountWherePlaced(t *testing.T) {
 		{"nested", "def f(rows):\n    return [[c for c in r if c] for r in rows]\n", 4},
 		{"multiple for clauses", "def f(rows):\n    return {c: r for r in rows for c in r if c}\n", 4},
 		{"lambda body", "def f(xs):\n    g = lambda: [x for x in xs if x]\n    return g\n", 3},
+		{"yield from", "def f(xs):\n    yield from [x for x in xs if x]\n", 3},
 		{"explicit loop", "def f(xs):\n    out = []\n    for x in xs:\n        if x:\n            out.append(x)\n    return out\n", 3},
 	}
 
@@ -559,6 +560,7 @@ func TestCalculateComplexity_ConditionalExpressionsCountWherePlaced(t *testing.T
 		{"if statement", "def f(v):\n    if v:\n        return 1\n    return 2\n", 2},
 		{"return value", "def f(v):\n    return 1 if v else 2\n", 2},
 		{"assignment", "def f(v):\n    x = 1 if v else 2\n    return x\n", 2},
+		{"yield from", "def f(v):\n    yield from [1] if v else [2]\n", 2},
 		{"call arguments", "def f(a, b, c):\n    print(1 if a else 2, 3 if b else 4, 5 if c else 6)\n", 4},
 		{"nested", "def f(a, b):\n    return (1 if b else 2) if a else 3\n", 3},
 		{"condition", "def f(a, b):\n    if (1 if a else b):\n        return 1\n    return 0\n", 3},
