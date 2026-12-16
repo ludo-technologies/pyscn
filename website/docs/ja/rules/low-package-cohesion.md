@@ -2,7 +2,7 @@
 
 **カテゴリ**: モジュール構造  
 **重大度**: Warning  
-**トリガー**: `pyscn analyze`, `pyscn check --select deps`
+**トリガー**: `pyscn analyze`, `pyscn check --select arch`
 
 ## 検出内容
 
@@ -48,7 +48,7 @@ myapp/fs/            # atomic_write, read_json
 | [`architecture.validate_cohesion`](../configuration/reference.md#architecture) | `true` | `false` に設定するとこのルールを無効にします。 |
 | [`architecture.min_cohesion`](../configuration/reference.md#architecture) | `0.5` | このスコアを下回るパッケージが検出されます。 |
 | [`architecture.enabled`](../configuration/reference.md#architecture) | `true` | アーキテクチャ解析のマスタースイッチ。 |
-| [`architecture.fail_on_violations`](../configuration/reference.md#architecture) | `false` | 違反時にゼロ以外の終了コードを返します。 |
+| [`architecture.fail_on_violations`](../configuration/reference.md#architecture) | `false` | 重大度 error の違反があると [`pyscn check`](../cli/check.md) が終了コード 1 で終了します。 |
 
 ## 参照
 

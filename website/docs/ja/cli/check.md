@@ -26,10 +26,12 @@ pyscn check [flags] [paths...]
 
 | フラグ | 説明 |
 | --- | --- |
-| `-s, --select <list>` | 指定した解析のみ実行します。値: `complexity`、`deadcode`、`clones`、`deps`（エイリアス `circular`）、`mockdata`、`di`。 |
+| `-s, --select <list>` | 指定した解析のみ実行します。値: `complexity`、`deadcode`、`clones`、`deps`（エイリアス `circular`）、`arch`、`mockdata`、`di`。 |
 | `--skip-clones`       | クローン検出を実行しません。 |
 
-デフォルト（`--select` なし）: `complexity`、`deadcode`、**および `clones`** を実行します。`deps`、`mockdata`、`di` は `--select` で明示的に指定する必要があります。`--select` に切り替えずにクローン検出をスキップするには `--skip-clones` を使ってください。
+デフォルト（`--select` なし）: `complexity`、`deadcode`、**および `clones`** を実行します。`deps`、`arch`、`mockdata`、`di` は `--select` で明示的に指定する必要があります。`--select` に切り替えずにクローン検出をスキップするには `--skip-clones` を使ってください。
+
+`arch` は、重大度 error のアーキテクチャ違反が 1 件でもあるとチェックを失敗させます。レイヤー違反は、`[architecture]` にレイヤー、ルール、またはスタイルが定義されている場合にのみ数えます。pyscn がディレクトリ名から推測したレイヤーはプロジェクトが決めたルールではないため、チェックを失敗させません。`[architecture]` で `fail_on_violations = true` を設定すると、既定の実行に `arch` が加わります。
 
 ### しきい値のオーバーライド
 
@@ -76,6 +78,9 @@ pyscn check --select complexity --max-complexity 15 src/
 # Check for circular imports
 pyscn check --select deps src/
 
+# [architecture] で定義したレイヤールールを強制する
+pyscn check --select arch src/
+
 # Allow existing dead code while you clean it up
 pyscn check --allow-dead-code src/
 
@@ -96,6 +101,7 @@ pyscn check --quiet .
 | 問題検出時の終了コード | 常に `0`（エラー時を除く） | しきい値を超える問題があれば exit `1` |
 | クローン検出 | デフォルトで有効 | デフォルトで有効（`--skip-clones` でスキップ） |
 | 依存関係解析 | デフォルトで有効 | デフォルトで無効（`--select deps` でオプトイン） |
+| アーキテクチャルール | レポートに表示 | デフォルトで無効（`--select arch` または `fail_on_violations = true` でオプトイン） |
 | 速度 | 遅い（全解析 + レポート生成） | 高速（選択した解析のみ、レポートなし） |
 | ユースケース | 対話的なレビュー | CI 品質ゲート |
 

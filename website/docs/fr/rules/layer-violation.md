@@ -2,7 +2,7 @@
 
 **Catégorie** : Structure des modules  
 **Sévérité** : Configurable via `architecture.rules[].severity`  
-**Déclenchée par** : `pyscn analyze`, `pyscn check --select deps`
+**Déclenchée par** : `pyscn analyze`, `pyscn check --select arch`
 
 ## Ce qu'elle fait
 
@@ -83,7 +83,7 @@ def get():
 | [`[[architecture.rules]]`](../configuration/reference.md#architecture) | — | `from` / `allow` / `deny` / `severity` optionnel par règle. |
 | [`architecture.validate_layers`](../configuration/reference.md#architecture) | `true` | Mettre à `false` pour désactiver cette règle. |
 | [`architecture.strict_mode`](../configuration/reference.md#architecture) | `true` | En mode strict, tout ce qui n'est pas explicitement autorisé est refusé. |
-| [`architecture.fail_on_violations`](../configuration/reference.md#architecture) | `false` | Code de sortie non nul lorsqu'une violation est détectée. |
+| [`architecture.fail_on_violations`](../configuration/reference.md#architecture) | `false` | Fait terminer [`pyscn check`](../cli/check.md) avec le code 1 en cas de violation de sévérité error. |
 
 Sans couches configurées, l'analyseur fonctionne en mode permissif et cette règle ne produit aucun résultat.
 

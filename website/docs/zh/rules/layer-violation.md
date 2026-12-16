@@ -2,7 +2,7 @@
 
 **Category**: 模块结构  
 **Severity**: Configurable via `architecture.rules[].severity`  
-**Triggered by**: `pyscn analyze`, `pyscn check --select deps`
+**Triggered by**: `pyscn analyze`, `pyscn check --select arch`
 
 ## 检测内容
 
@@ -83,7 +83,7 @@ def get():
 | [`[[architecture.rules]]`](../configuration/reference.md#architecture) | — | `from` / `allow` / `deny` / 可选的每条规则 `severity`。 |
 | [`architecture.validate_layers`](../configuration/reference.md#architecture) | `true` | 设为 `false` 可禁用此规则。 |
 | [`architecture.strict_mode`](../configuration/reference.md#architecture) | `true` | 严格模式下，未显式允许的依赖一律被拒绝。 |
-| [`architecture.fail_on_violations`](../configuration/reference.md#architecture) | `false` | 发现违规时以非零退出码退出。 |
+| [`architecture.fail_on_violations`](../configuration/reference.md#architecture) | `false` | 出现严重级别为 error 的违规时，[`pyscn check`](../cli/check.md) 以退出码 1 退出。 |
 
 未配置层时，分析器以宽松模式运行，此规则不会产生任何发现。
 

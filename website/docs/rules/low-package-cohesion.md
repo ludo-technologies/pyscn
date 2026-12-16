@@ -2,7 +2,7 @@
 
 **Category**: Module Structure  
 **Severity**: Warning  
-**Triggered by**: `pyscn analyze`, `pyscn check --select deps`
+**Triggered by**: `pyscn analyze`, `pyscn check --select arch`
 
 ## What it does
 
@@ -48,7 +48,7 @@ Or — if the contents really are unrelated one-off helpers — acknowledge that
 | [`architecture.validate_cohesion`](../configuration/reference.md#architecture) | `true` | Set to `false` to disable this rule. |
 | [`architecture.min_cohesion`](../configuration/reference.md#architecture) | `0.5` | Packages scoring below this are flagged. |
 | [`architecture.enabled`](../configuration/reference.md#architecture) | `true` | Master switch for architecture analysis. |
-| [`architecture.fail_on_violations`](../configuration/reference.md#architecture) | `false` | Non-zero exit code on violation. |
+| [`architecture.fail_on_violations`](../configuration/reference.md#architecture) | `false` | Makes [`pyscn check`](../cli/check.md) exit 1 on a violation of severity error. |
 
 ## References
 

@@ -197,7 +197,7 @@ Validation des couches. Toutes les clés sont facultatives — si vous ne défin
 | `validate_cohesion`        | bool  | `true`  | Vérifie la cohésion des paquets. |
 | `validate_responsibility`  | bool  | `true`  | Vérifie le nombre de responsabilités des modules. |
 | `strict_mode`              | bool  | `true`  | Validation stricte. |
-| `fail_on_violations`       | bool  | `false` | Code de sortie non nul en cas de violation. |
+| `fail_on_violations`       | bool  | `false` | Fait exécuter la vérification `arch` par défaut à `pyscn check`, qui se termine avec le code 1 en cas de violation de sévérité error. |
 | `min_cohesion`             | float | `0.5`   | Cohésion minimale des paquets. |
 | `max_coupling`             | int   | `10`    | Couplage inter-couches maximal. |
 | `max_responsibilities`     | int   | `3`     | Préoccupations maximales par module. |

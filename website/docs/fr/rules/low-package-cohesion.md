@@ -2,7 +2,7 @@
 
 **Catégorie** : Structure des modules  
 **Sévérité** : Warning  
-**Déclenchée par** : `pyscn analyze`, `pyscn check --select deps`
+**Déclenchée par** : `pyscn analyze`, `pyscn check --select arch`
 
 ## Ce qu'elle fait
 
@@ -48,7 +48,7 @@ Ou — si le contenu est réellement constitué d'utilitaires ponctuels sans rap
 | [`architecture.validate_cohesion`](../configuration/reference.md#architecture) | `true` | Mettre à `false` pour désactiver cette règle. |
 | [`architecture.min_cohesion`](../configuration/reference.md#architecture) | `0.5` | Les paquets en dessous de ce score sont signalés. |
 | [`architecture.enabled`](../configuration/reference.md#architecture) | `true` | Interrupteur principal de l'analyse d'architecture. |
-| [`architecture.fail_on_violations`](../configuration/reference.md#architecture) | `false` | Code de sortie non nul en cas de violation. |
+| [`architecture.fail_on_violations`](../configuration/reference.md#architecture) | `false` | Fait terminer [`pyscn check`](../cli/check.md) avec le code 1 en cas de violation de sévérité error. |
 
 ## Références
 

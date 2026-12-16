@@ -2,7 +2,7 @@
 
 **Category**: 模块结构  
 **Severity**: Warning  
-**Triggered by**: `pyscn analyze`, `pyscn check --select deps`
+**Triggered by**: `pyscn analyze`, `pyscn check --select arch`
 
 ## 检测内容
 
@@ -48,7 +48,7 @@ myapp/fs/            # atomic_write, read_json
 | [`architecture.validate_cohesion`](../configuration/reference.md#architecture) | `true` | 设为 `false` 可禁用此规则。 |
 | [`architecture.min_cohesion`](../configuration/reference.md#architecture) | `0.5` | 低于此分数的包将被标记。 |
 | [`architecture.enabled`](../configuration/reference.md#architecture) | `true` | 架构分析的主开关。 |
-| [`architecture.fail_on_violations`](../configuration/reference.md#architecture) | `false` | 发现违规时以非零退出码退出。 |
+| [`architecture.fail_on_violations`](../configuration/reference.md#architecture) | `false` | 出现严重级别为 error 的违规时，[`pyscn check`](../cli/check.md) 以退出码 1 退出。 |
 
 ## 参考
 

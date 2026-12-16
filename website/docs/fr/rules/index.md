@@ -94,7 +94,8 @@ La plupart des utilisateurs exécutent toutes les règles avec `pyscn analyze`. 
 pyscn check --select deadcode          # uniquement les règles de code inatteignable
 pyscn check --select clones            # uniquement les règles de code dupliqué
 pyscn check --select complexity        # uniquement high-cyclomatic-complexity
-pyscn check --select deps              # circular-import + deep-import-chain + layer-violation
+pyscn check --select deps              # circular-import + deep-import-chain
+pyscn check --select arch              # layer-violation + low-package-cohesion + single-responsibility
 pyscn check --select di                # toutes les règles d'injection de dépendances (activation manuelle)
 pyscn check --select mockdata          # toutes les règles de données factices (activation manuelle)
 pyscn check --select complexity,deadcode,deps   # combinaison

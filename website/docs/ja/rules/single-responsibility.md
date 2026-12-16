@@ -2,7 +2,7 @@
 
 **カテゴリ**: モジュール構造  
 **重大度**: Warning（ファンイン/ファンアウトが極端に大きいハブモジュールでは Error）  
-**トリガー**: `pyscn analyze`, `pyscn check --select deps`
+**トリガー**: `pyscn analyze`, `pyscn check --select arch`
 
 ## 検出内容
 
@@ -64,7 +64,7 @@ myapp/wiring/observability.py
 | [`architecture.validate_responsibility`](../configuration/reference.md#architecture) | `true` | `false` に設定するとこのルールを無効にします。 |
 | [`architecture.max_responsibilities`](../configuration/reference.md#architecture) | `3` | この値を超える関心事を抱えるモジュールが検出されます。 |
 | [`architecture.enabled`](../configuration/reference.md#architecture) | `true` | アーキテクチャ解析のマスタースイッチ。 |
-| [`architecture.fail_on_violations`](../configuration/reference.md#architecture) | `false` | 違反時にゼロ以外の終了コードを返します。 |
+| [`architecture.fail_on_violations`](../configuration/reference.md#architecture) | `false` | 重大度 error の違反があると [`pyscn check`](../cli/check.md) が終了コード 1 で終了します。 |
 
 ## 参照
 

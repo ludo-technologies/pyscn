@@ -2,7 +2,7 @@
 
 **Category**: 模块结构  
 **Severity**: Warning（当模块同时是高扇入/扇出的枢纽时为 Error）  
-**Triggered by**: `pyscn analyze`, `pyscn check --select deps`
+**Triggered by**: `pyscn analyze`, `pyscn check --select arch`
 
 ## 检测内容
 
@@ -64,7 +64,7 @@ myapp/wiring/observability.py
 | [`architecture.validate_responsibility`](../configuration/reference.md#architecture) | `true` | 设为 `false` 可禁用此规则。 |
 | [`architecture.max_responsibilities`](../configuration/reference.md#architecture) | `3` | 拥有更多关注点的模块将被标记。 |
 | [`architecture.enabled`](../configuration/reference.md#architecture) | `true` | 架构分析的主开关。 |
-| [`architecture.fail_on_violations`](../configuration/reference.md#architecture) | `false` | 发现违规时以非零退出码退出。 |
+| [`architecture.fail_on_violations`](../configuration/reference.md#architecture) | `false` | 出现严重级别为 error 的违规时，[`pyscn check`](../cli/check.md) 以退出码 1 退出。 |
 
 ## 参考
 

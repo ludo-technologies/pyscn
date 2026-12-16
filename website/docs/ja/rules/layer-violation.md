@@ -2,7 +2,7 @@
 
 **カテゴリ**: モジュール構造  
 **重大度**: `architecture.rules[].severity` で設定可能  
-**トリガー**: `pyscn analyze`, `pyscn check --select deps`
+**トリガー**: `pyscn analyze`, `pyscn check --select arch`
 
 ## 検出内容
 
@@ -83,7 +83,7 @@ def get():
 | [`[[architecture.rules]]`](../configuration/reference.md#architecture) | -- | `from` / `allow` / `deny` / オプションで各ルールの `severity`。 |
 | [`architecture.validate_layers`](../configuration/reference.md#architecture) | `true` | `false` に設定するとこのルールを無効にします。 |
 | [`architecture.strict_mode`](../configuration/reference.md#architecture) | `true` | strict モードでは、明示的に許可されていないものはすべて拒否されます。 |
-| [`architecture.fail_on_violations`](../configuration/reference.md#architecture) | `false` | 違反が検出された場合にゼロ以外の終了コードを返します。 |
+| [`architecture.fail_on_violations`](../configuration/reference.md#architecture) | `false` | 重大度 error の違反があると [`pyscn check`](../cli/check.md) が終了コード 1 で終了します。 |
 
 レイヤーが設定されていない場合、アナライザーは許容モードで動作し、このルールは検出結果を生成しません。
 

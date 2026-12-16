@@ -2,7 +2,7 @@
 
 **Category**: Module Structure  
 **Severity**: Warning (Error when the module is also a hub with very high fan-in/out)  
-**Triggered by**: `pyscn analyze`, `pyscn check --select deps`
+**Triggered by**: `pyscn analyze`, `pyscn check --select arch`
 
 ## What it does
 
@@ -64,7 +64,7 @@ Or, if the module is a legitimate composition root, narrow its scope: it should 
 | [`architecture.validate_responsibility`](../configuration/reference.md#architecture) | `true` | Set to `false` to disable this rule. |
 | [`architecture.max_responsibilities`](../configuration/reference.md#architecture) | `3` | Modules owning more concerns than this are flagged. |
 | [`architecture.enabled`](../configuration/reference.md#architecture) | `true` | Master switch for architecture analysis. |
-| [`architecture.fail_on_violations`](../configuration/reference.md#architecture) | `false` | Non-zero exit code on violation. |
+| [`architecture.fail_on_violations`](../configuration/reference.md#architecture) | `false` | Makes [`pyscn check`](../cli/check.md) exit 1 on a violation of severity error. |
 
 ## References
 
