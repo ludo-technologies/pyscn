@@ -129,6 +129,12 @@ func TestCheckPassesWithoutGatedLayerViolation(t *testing.T) {
 			args:     []string{"--select", "arch"},
 			wantNote: true,
 		},
+		{
+			name:     "neutral_prefixes alone leave the layers auto-detected",
+			config:   "[architecture]\nneutral_prefixes = [\"app.utils\"]\n",
+			args:     []string{"--select", "arch"},
+			wantNote: true,
+		},
 	}
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {

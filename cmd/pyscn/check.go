@@ -229,7 +229,10 @@ func (c *CheckCommand) runCheck(cmd *cobra.Command, args []string) error {
 			}
 		}
 		if !skipArch {
-			layersConfigured := service.HasExplicitArchitectureConfig(service.ArchitectureRulesFromPyscnConfig(pyscnCfg))
+			// neutral_prefixes or strict_mode alone leave every layer and
+			// rule to auto-detection, so they do not count here.
+			layersConfigured := pyscnCfg != nil && (pyscnCfg.ArchitectureStyle != "" ||
+				len(pyscnCfg.ArchitectureLayers) > 0 || len(pyscnCfg.ArchitectureRules) > 0)
 			issueCount += c.countArchitectureIssues(cmd, response.System, layersConfigured)
 		}
 	}
