@@ -26,10 +26,12 @@ Les chemins sont par défaut le répertoire courant.
 
 | Option | Description |
 | --- | --- |
-| `-s, --select <list>` | N'exécute que les analyses listées. Valeurs : `complexity`, `deadcode`, `clones`, `deps` (alias `circular`), `mockdata`, `di`. |
+| `-s, --select <list>` | N'exécute que les analyses listées. Valeurs : `complexity`, `deadcode`, `clones`, `deps` (alias `circular`), `arch`, `mockdata`, `di`. |
 | `--skip-clones`       | N'exécute pas la détection de clones. |
 
-Par défaut (sans `--select`) : exécute `complexity`, `deadcode`, **et `clones`**. `deps`, `mockdata` et `di` sont en opt-in via `--select`. Passez `--skip-clones` pour ignorer la détection de clones sans passer à `--select`.
+Par défaut (sans `--select`) : exécute `complexity`, `deadcode`, **et `clones`**. `deps`, `arch`, `mockdata` et `di` sont en opt-in via `--select`. Passez `--skip-clones` pour ignorer la détection de clones sans passer à `--select`.
+
+`arch` fait échouer la vérification pour toute violation d'architecture de sévérité error. Une violation de couche ne compte que si `[architecture]` définit des couches, des règles ou un style. Les couches que pyscn devine à partir des noms de répertoires ne sont pas des règles choisies par le projet et ne font donc jamais échouer la vérification. Définir `fail_on_violations = true` dans `[architecture]` ajoute `arch` à l'exécution par défaut.
 
 ### Surcharges de seuils
 
@@ -76,6 +78,9 @@ pyscn check --select complexity --max-complexity 15 src/
 # Vérifier les imports circulaires
 pyscn check --select deps src/
 
+# Faire respecter les règles de couches définies dans [architecture]
+pyscn check --select arch src/
+
 # Tolérer le code mort existant pendant le nettoyage
 pyscn check --allow-dead-code src/
 
@@ -96,6 +101,7 @@ pyscn check --quiet .
 | Sortie en cas de problèmes | Toujours `0` (sauf erreur) | Sortie `1` si un problème dépasse un seuil |
 | Détection de clones | Activée par défaut | Activée par défaut (désactiver avec `--skip-clones`) |
 | Analyse des dépendances | Activée par défaut | Désactivée par défaut (opt-in via `--select deps`) |
+| Règles d'architecture | Signalées dans le rapport | Désactivées par défaut (opt-in via `--select arch` ou `fail_on_violations = true`) |
 | Vitesse | Plus lent (tous les analyseurs, génération de rapport) | Rapide (uniquement les analyses sélectionnées, sans rapport) |
 | Cas d'usage | Revue interactive | Garde-fou qualité en CI |
 

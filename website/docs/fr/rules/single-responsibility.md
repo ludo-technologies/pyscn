@@ -2,7 +2,7 @@
 
 **Catégorie** : Structure des modules  
 **Sévérité** : Warning (Error lorsque le module est aussi un hub avec un fan-in/out très élevé)  
-**Déclenchée par** : `pyscn analyze`, `pyscn check --select deps`
+**Déclenchée par** : `pyscn analyze`, `pyscn check --select arch`
 
 ## Ce qu'elle fait
 
@@ -64,7 +64,7 @@ Ou, si le module est légitimement une racine de composition, restreignez sa por
 | [`architecture.validate_responsibility`](../configuration/reference.md#architecture) | `true` | Mettre à `false` pour désactiver cette règle. |
 | [`architecture.max_responsibilities`](../configuration/reference.md#architecture) | `3` | Les modules possédant plus de préoccupations que cela sont signalés. |
 | [`architecture.enabled`](../configuration/reference.md#architecture) | `true` | Interrupteur principal de l'analyse d'architecture. |
-| [`architecture.fail_on_violations`](../configuration/reference.md#architecture) | `false` | Code de sortie non nul en cas de violation. |
+| [`architecture.fail_on_violations`](../configuration/reference.md#architecture) | `false` | Fait terminer [`pyscn check`](../cli/check.md) avec le code 1 en cas de violation de sévérité error. |
 
 ## Références
 

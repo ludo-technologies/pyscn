@@ -26,10 +26,12 @@ pyscn check [flags] [paths...]
 
 | 选项 | 说明 |
 | --- | --- |
-| `-s, --select <list>` | 仅运行指定的分析。可选值：`complexity`、`deadcode`、`clones`、`deps`（别名 `circular`）、`mockdata`、`di`。 |
+| `-s, --select <list>` | 仅运行指定的分析。可选值：`complexity`、`deadcode`、`clones`、`deps`（别名 `circular`）、`arch`、`mockdata`、`di`。 |
 | `--skip-clones`       | 不运行克隆检测。 |
 
-默认（不使用 `--select`）：运行 `complexity`、`deadcode` **和 `clones`**。`deps`、`mockdata` 和 `di` 需要通过 `--select` 显式启用。使用 `--skip-clones` 可以在不切换到 `--select` 的情况下跳过克隆检测。
+默认（不使用 `--select`）：运行 `complexity`、`deadcode` **和 `clones`**。`deps`、`arch`、`mockdata` 和 `di` 需要通过 `--select` 显式启用。使用 `--skip-clones` 可以在不切换到 `--select` 的情况下跳过克隆检测。
+
+只要存在严重级别为 error 的架构违规，`arch` 就会使检查失败。只有当 `[architecture]` 定义了层、规则或风格时，层违规才会被计入。pyscn 根据目录名推测出的层不是项目约定的规则，因此不会使检查失败。在 `[architecture]` 中设置 `fail_on_violations = true` 会把 `arch` 加入默认运行。
 
 ### 阈值覆盖
 
@@ -76,6 +78,9 @@ pyscn check --select complexity --max-complexity 15 src/
 # 检查循环导入
 pyscn check --select deps src/
 
+# 强制执行 [architecture] 中定义的层规则
+pyscn check --select arch src/
+
 # 在清理过程中允许现有死代码
 pyscn check --allow-dead-code src/
 
@@ -96,6 +101,7 @@ pyscn check --quiet .
 | 发现问题时的退出码 | 始终为 `0`（除非出错） | 任何问题超出阈值则退出 `1` |
 | 克隆检测 | 默认开启 | 默认开启（用 `--skip-clones` 跳过） |
 | 依赖分析 | 默认开启 | 默认关闭（通过 `--select deps` 启用） |
+| 架构规则 | 在报告中显示 | 默认关闭（通过 `--select arch` 或 `fail_on_violations = true` 启用） |
 | 速度 | 较慢（所有分析器 + 报告生成） | 快（仅选定项，无报告） |
 | 使用场景 | 交互式审查 | CI 质量门禁 |
 

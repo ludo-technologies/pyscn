@@ -234,7 +234,7 @@ Layer validation. All keys optional — if you don't define layers, architecture
 | `validate_cohesion`        | bool  | `true`  | Check package cohesion. |
 | `validate_responsibility`  | bool  | `true`  | Check module responsibility count. |
 | `strict_mode`              | bool  | `true`  | Strict validation. |
-| `fail_on_violations`       | bool  | `false` | Non-zero exit on violation. |
+| `fail_on_violations`       | bool  | `false` | Makes `pyscn check` run the `arch` check by default and exit 1 on a violation of severity error. |
 | `min_cohesion`             | float | `0.5`   | Minimum package cohesion. |
 | `max_coupling`             | int   | `10`    | Max inter-layer coupling. |
 | `max_responsibilities`     | int   | `3`     | Max concerns per module. |

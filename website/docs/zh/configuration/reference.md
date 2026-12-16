@@ -197,7 +197,7 @@
 | `validate_cohesion`        | bool  | `true`  | 检查包内聚性。 |
 | `validate_responsibility`  | bool  | `true`  | 检查每个模块的职责数量。 |
 | `strict_mode`              | bool  | `true`  | 严格验证。 |
-| `fail_on_violations`       | bool  | `false` | 违规时以非零退出码退出。 |
+| `fail_on_violations`       | bool  | `false` | 使 `pyscn check` 默认运行 `arch` 检查，并在出现严重级别为 error 的违规时以退出码 1 退出。 |
 | `min_cohesion`             | float | `0.5`   | 最小包内聚度。 |
 | `max_coupling`             | int   | `10`    | 最大层间耦合度。 |
 | `max_responsibilities`     | int   | `3`     | 每个模块最大职责数。 |

@@ -94,7 +94,8 @@ pyscn 提供 7 个类别共 33 条规则。每条规则都有对应页面，说�
 pyscn check --select deadcode          # 仅不可达代码规则
 pyscn check --select clones            # 仅重复代码规则
 pyscn check --select complexity        # 仅 high-cyclomatic-complexity
-pyscn check --select deps              # circular-import + deep-import-chain + layer-violation
+pyscn check --select deps              # circular-import + deep-import-chain
+pyscn check --select arch              # layer-violation + low-package-cohesion + single-responsibility
 pyscn check --select di                # 所有依赖注入规则（可选启用）
 pyscn check --select mockdata          # 所有模拟数据规则（可选启用）
 pyscn check --select complexity,deadcode,deps   # 组合使用

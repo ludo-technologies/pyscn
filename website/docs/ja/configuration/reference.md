@@ -197,7 +197,7 @@ Lack of Cohesion of Methods（LCOM4）です。
 | `validate_cohesion`        | bool  | `true`  | パッケージ凝集度をチェックします。 |
 | `validate_responsibility`  | bool  | `true`  | モジュールごとの責務数をチェックします。 |
 | `strict_mode`              | bool  | `true`  | 厳格なバリデーション。 |
-| `fail_on_violations`       | bool  | `false` | 違反時に非ゼロ終了します。 |
+| `fail_on_violations`       | bool  | `false` | `pyscn check` が既定で `arch` チェックを実行し、重大度 error の違反があれば終了コード 1 で終了します。 |
 | `min_cohesion`             | float | `0.5`   | 最小パッケージ凝集度。 |
 | `max_coupling`             | int   | `10`    | レイヤー間結合度の最大値。 |
 | `max_responsibilities`     | int   | `3`     | モジュールごとの責務の最大数。 |

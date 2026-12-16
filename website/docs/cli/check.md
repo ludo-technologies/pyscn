@@ -26,10 +26,12 @@ Paths default to the current directory.
 
 | Flag | Description |
 | --- | --- |
-| `-s, --select <list>` | Run only the listed analyses. Values: `complexity`, `deadcode`, `clones`, `deps` (alias `circular`), `mockdata`, `di`. |
+| `-s, --select <list>` | Run only the listed analyses. Values: `complexity`, `deadcode`, `clones`, `deps` (alias `circular`), `arch`, `mockdata`, `di`. |
 | `--skip-clones`       | Don't run clone detection. |
 
-Default (no `--select`): runs `complexity`, `deadcode`, **and `clones`**. `deps`, `mockdata`, and `di` are opt-in via `--select`. Pass `--skip-clones` to skip clone detection without switching to `--select`.
+Default (no `--select`): runs `complexity`, `deadcode`, **and `clones`**. `deps`, `arch`, `mockdata`, and `di` are opt-in via `--select`. Pass `--skip-clones` to skip clone detection without switching to `--select`.
+
+`arch` fails the check on every architecture violation of severity error. A layer violation counts only when `[architecture]` defines layers, rules or a style. Layers that pyscn guesses from directory names are not rules the project agreed to, so they never fail the check. Setting `fail_on_violations = true` in `[architecture]` adds `arch` to the default run.
 
 ### Threshold overrides
 
@@ -76,6 +78,9 @@ pyscn check --select complexity --max-complexity 15 src/
 # Check for circular imports
 pyscn check --select deps src/
 
+# Enforce the layer rules defined in [architecture]
+pyscn check --select arch src/
+
 # Allow existing dead code while you clean it up
 pyscn check --allow-dead-code src/
 
@@ -96,6 +101,7 @@ pyscn check --quiet .
 | Exit on issues | Always `0` (unless error) | Exit `1` if any issue fails threshold |
 | Clone detection | On by default | On by default (skip with `--skip-clones`) |
 | Dependency analysis | On by default | Off by default (opt-in via `--select deps`) |
+| Architecture rules | Reported | Off by default (opt-in via `--select arch` or `fail_on_violations = true`) |
 | Speed | Slower (all analyzers, report generation) | Fast (only selected, no report) |
 | Use case | Interactive review | CI quality gate |
 

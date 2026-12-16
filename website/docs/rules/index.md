@@ -96,7 +96,8 @@ Most users run all rules with `pyscn analyze`. For CI, filter by analyzer catego
 pyscn check --select deadcode          # only unreachable-code rules
 pyscn check --select clones            # only duplicate-code rules
 pyscn check --select complexity        # only high-cyclomatic-complexity
-pyscn check --select deps              # circular-import + deep-import-chain + layer-violation
+pyscn check --select deps              # circular-import + deep-import-chain
+pyscn check --select arch              # layer-violation + low-package-cohesion + single-responsibility
 pyscn check --select di                # all dependency-injection rules (opt-in)
 pyscn check --select mockdata          # all mock-data rules (opt-in)
 pyscn check --select complexity,deadcode,deps   # combine
