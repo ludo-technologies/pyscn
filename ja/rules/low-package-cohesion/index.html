@@ -3454,7 +3454,7 @@
 <h1 id="low-package-cohesion">low-package-cohesion<a class="headerlink" href="#low-package-cohesion" title="Permanent link">&para;</a></h1>
 <p><strong>カテゴリ</strong>: モジュール構造<br />
 <strong>重大度</strong>: Warning<br />
-<strong>トリガー</strong>: <code>pyscn analyze</code>, <code>pyscn check --select deps</code></p>
+<strong>トリガー</strong>: <code>pyscn analyze</code>, <code>pyscn check --select arch</code></p>
 <h2 id="_1">検出内容<a class="headerlink" href="#_1" title="Permanent link">&para;</a></h2>
 <p>パッケージの内部凝集度スコアが <code>architecture.min_cohesion</code>（デフォルト <code>0.5</code>）を下回る場合に検出します。凝集度は、サブモジュール間で可能なパッケージ内インポート数に対する実際のインポート数の比率として測定されます。モジュール同士が一切インポートし合わないパッケージのスコアは <code>0</code> です。</p>
 <h2 id="_2">なぜ問題なのか<a class="headerlink" href="#_2" title="Permanent link">&para;</a></h2>
@@ -3508,7 +3508,7 @@
 <tr>
 <td><a href="../../configuration/reference/#architecture"><code>architecture.fail_on_violations</code></a></td>
 <td><code>false</code></td>
-<td>違反時にゼロ以外の終了コードを返します。</td>
+<td>重大度 error の違反があると <a href="../../cli/check/"><code>pyscn check</code></a> が終了コード 1 で終了します。</td>
 </tr>
 </tbody>
 </table>

@@ -3454,7 +3454,7 @@
 <h1 id="low-package-cohesion">low-package-cohesion<a class="headerlink" href="#low-package-cohesion" title="Permanent link">&para;</a></h1>
 <p><strong>Catégorie</strong> : Structure des modules<br />
 <strong>Sévérité</strong> : Warning<br />
-<strong>Déclenchée par</strong> : <code>pyscn analyze</code>, <code>pyscn check --select deps</code></p>
+<strong>Déclenchée par</strong> : <code>pyscn analyze</code>, <code>pyscn check --select arch</code></p>
 <h2 id="ce-quelle-fait">Ce qu'elle fait<a class="headerlink" href="#ce-quelle-fait" title="Permanent link">&para;</a></h2>
 <p>Signale un paquet dont le score de cohésion interne tombe en dessous de <code>architecture.min_cohesion</code> (par défaut <code>0.5</code>). La cohésion est mesurée comme le rapport entre les imports intra-paquet réels et le nombre possible entre ses sous-modules — un paquet dont les modules ne s'importent jamais entre eux obtient <code>0</code>.</p>
 <h2 id="pourquoi-est-ce-un-probleme">Pourquoi est-ce un problème ?<a class="headerlink" href="#pourquoi-est-ce-un-probleme" title="Permanent link">&para;</a></h2>
@@ -3508,7 +3508,7 @@
 <tr>
 <td><a href="../../configuration/reference/#architecture"><code>architecture.fail_on_violations</code></a></td>
 <td><code>false</code></td>
-<td>Code de sortie non nul en cas de violation.</td>
+<td>Fait terminer <a href="../../cli/check/"><code>pyscn check</code></a> avec le code 1 en cas de violation de sévérité error.</td>
 </tr>
 </tbody>
 </table>

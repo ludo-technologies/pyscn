@@ -3519,7 +3519,7 @@
 <tbody>
 <tr>
 <td><code>-s, --select &lt;list&gt;</code></td>
-<td>仅运行指定的分析。可选值：<code>complexity</code>、<code>deadcode</code>、<code>clones</code>、<code>deps</code>（别名 <code>circular</code>）、<code>mockdata</code>、<code>di</code>。</td>
+<td>仅运行指定的分析。可选值：<code>complexity</code>、<code>deadcode</code>、<code>clones</code>、<code>deps</code>（别名 <code>circular</code>）、<code>arch</code>、<code>mockdata</code>、<code>di</code>。</td>
 </tr>
 <tr>
 <td><code>--skip-clones</code></td>
@@ -3527,7 +3527,8 @@
 </tr>
 </tbody>
 </table>
-<p>默认（不使用 <code>--select</code>）：运行 <code>complexity</code>、<code>deadcode</code> <strong>和 <code>clones</code></strong>。<code>deps</code>、<code>mockdata</code> 和 <code>di</code> 需要通过 <code>--select</code> 显式启用。使用 <code>--skip-clones</code> 可以在不切换到 <code>--select</code> 的情况下跳过克隆检测。</p>
+<p>默认（不使用 <code>--select</code>）：运行 <code>complexity</code>、<code>deadcode</code> <strong>和 <code>clones</code></strong>。<code>deps</code>、<code>arch</code>、<code>mockdata</code> 和 <code>di</code> 需要通过 <code>--select</code> 显式启用。使用 <code>--skip-clones</code> 可以在不切换到 <code>--select</code> 的情况下跳过克隆检测。</p>
+<p>只要存在严重级别为 error 的架构违规，<code>arch</code> 就会使检查失败。只有当 <code>[architecture]</code> 定义了层、规则或风格时，层违规才会被计入。pyscn 根据目录名推测出的层不是项目约定的规则，因此不会使检查失败。在 <code>[architecture]</code> 中设置 <code>fail_on_violations = true</code> 会把 <code>arch</code> 加入默认运行。</p>
 <h3 id="_4">阈值覆盖<a class="headerlink" href="#_4" title="Permanent link">&para;</a></h3>
 <table>
 <thead>
@@ -3626,14 +3627,17 @@
 </span><span id="__span-1-10"><a id="__codelineno-1-10" name="__codelineno-1-10" href="#__codelineno-1-10"></a><span class="c1"># 检查循环导入</span>
 </span><span id="__span-1-11"><a id="__codelineno-1-11" name="__codelineno-1-11" href="#__codelineno-1-11"></a>pyscn<span class="w"> </span>check<span class="w"> </span>--select<span class="w"> </span>deps<span class="w"> </span>src/
 </span><span id="__span-1-12"><a id="__codelineno-1-12" name="__codelineno-1-12" href="#__codelineno-1-12"></a>
-</span><span id="__span-1-13"><a id="__codelineno-1-13" name="__codelineno-1-13" href="#__codelineno-1-13"></a><span class="c1"># 在清理过程中允许现有死代码</span>
-</span><span id="__span-1-14"><a id="__codelineno-1-14" name="__codelineno-1-14" href="#__codelineno-1-14"></a>pyscn<span class="w"> </span>check<span class="w"> </span>--allow-dead-code<span class="w"> </span>src/
+</span><span id="__span-1-13"><a id="__codelineno-1-13" name="__codelineno-1-13" href="#__codelineno-1-13"></a><span class="c1"># 强制执行 [architecture] 中定义的层规则</span>
+</span><span id="__span-1-14"><a id="__codelineno-1-14" name="__codelineno-1-14" href="#__codelineno-1-14"></a>pyscn<span class="w"> </span>check<span class="w"> </span>--select<span class="w"> </span>arch<span class="w"> </span>src/
 </span><span id="__span-1-15"><a id="__codelineno-1-15" name="__codelineno-1-15" href="#__codelineno-1-15"></a>
-</span><span id="__span-1-16"><a id="__codelineno-1-16" name="__codelineno-1-16" href="#__codelineno-1-16"></a><span class="c1"># 检测 DI 反模式（需显式启用）</span>
-</span><span id="__span-1-17"><a id="__codelineno-1-17" name="__codelineno-1-17" href="#__codelineno-1-17"></a>pyscn<span class="w"> </span>check<span class="w"> </span>--select<span class="w"> </span>di<span class="w"> </span>src/
+</span><span id="__span-1-16"><a id="__codelineno-1-16" name="__codelineno-1-16" href="#__codelineno-1-16"></a><span class="c1"># 在清理过程中允许现有死代码</span>
+</span><span id="__span-1-17"><a id="__codelineno-1-17" name="__codelineno-1-17" href="#__codelineno-1-17"></a>pyscn<span class="w"> </span>check<span class="w"> </span>--allow-dead-code<span class="w"> </span>src/
 </span><span id="__span-1-18"><a id="__codelineno-1-18" name="__codelineno-1-18" href="#__codelineno-1-18"></a>
-</span><span id="__span-1-19"><a id="__codelineno-1-19" name="__codelineno-1-19" href="#__codelineno-1-19"></a><span class="c1"># 静默模式 -- 适合 CI 日志</span>
-</span><span id="__span-1-20"><a id="__codelineno-1-20" name="__codelineno-1-20" href="#__codelineno-1-20"></a>pyscn<span class="w"> </span>check<span class="w"> </span>--quiet<span class="w"> </span>.
+</span><span id="__span-1-19"><a id="__codelineno-1-19" name="__codelineno-1-19" href="#__codelineno-1-19"></a><span class="c1"># 检测 DI 反模式（需显式启用）</span>
+</span><span id="__span-1-20"><a id="__codelineno-1-20" name="__codelineno-1-20" href="#__codelineno-1-20"></a>pyscn<span class="w"> </span>check<span class="w"> </span>--select<span class="w"> </span>di<span class="w"> </span>src/
+</span><span id="__span-1-21"><a id="__codelineno-1-21" name="__codelineno-1-21" href="#__codelineno-1-21"></a>
+</span><span id="__span-1-22"><a id="__codelineno-1-22" name="__codelineno-1-22" href="#__codelineno-1-22"></a><span class="c1"># 静默模式 -- 适合 CI 日志</span>
+</span><span id="__span-1-23"><a id="__codelineno-1-23" name="__codelineno-1-23" href="#__codelineno-1-23"></a>pyscn<span class="w"> </span>check<span class="w"> </span>--quiet<span class="w"> </span>.
 </span></code></pre></div>
 <h2 id="analyze">与 <code>analyze</code> 的关系<a class="headerlink" href="#analyze" title="Permanent link">&para;</a></h2>
 <p><code>check</code> 使用与 <code>analyze</code> 相同的分析器和配置文件。区别如下：</p>
@@ -3665,6 +3669,11 @@
 <td>依赖分析</td>
 <td>默认开启</td>
 <td>默认关闭（通过 <code>--select deps</code> 启用）</td>
+</tr>
+<tr>
+<td>架构规则</td>
+<td>在报告中显示</td>
+<td>默认关闭（通过 <code>--select arch</code> 或 <code>fail_on_violations = true</code> 启用）</td>
 </tr>
 <tr>
 <td>速度</td>

@@ -3454,7 +3454,7 @@
 <h1 id="layer-violation">layer-violation<a class="headerlink" href="#layer-violation" title="Permanent link">&para;</a></h1>
 <p><strong>Category</strong>: Module Structure<br />
 <strong>Severity</strong>: Configurable via <code>architecture.rules[].severity</code><br />
-<strong>Triggered by</strong>: <code>pyscn analyze</code>, <code>pyscn check --select deps</code></p>
+<strong>Triggered by</strong>: <code>pyscn analyze</code>, <code>pyscn check --select arch</code></p>
 <h2 id="what-it-does">What it does<a class="headerlink" href="#what-it-does" title="Permanent link">&para;</a></h2>
 <p>Flags an <code>import</code> statement when the source module's layer is not permitted to depend on the target module's layer, according to the <code>[[architecture.rules]]</code> you configured. Layers are assigned to modules by matching package name fragments defined in <code>[[architecture.layers]]</code>.</p>
 <h2 id="why-is-this-a-problem">Why is this a problem?<a class="headerlink" href="#why-is-this-a-problem" title="Permanent link">&para;</a></h2>
@@ -3540,7 +3540,7 @@
 <tr>
 <td><a href="../../configuration/reference/#architecture"><code>architecture.fail_on_violations</code></a></td>
 <td><code>false</code></td>
-<td>Non-zero exit code when a violation is found.</td>
+<td>Makes <a href="../../cli/check/"><code>pyscn check</code></a> exit 1 on a violation of severity error.</td>
 </tr>
 </tbody>
 </table>

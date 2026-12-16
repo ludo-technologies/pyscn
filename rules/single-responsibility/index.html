@@ -3454,7 +3454,7 @@
 <h1 id="single-responsibility">single-responsibility<a class="headerlink" href="#single-responsibility" title="Permanent link">&para;</a></h1>
 <p><strong>Category</strong>: Module Structure<br />
 <strong>Severity</strong>: Warning (Error when the module is also a hub with very high fan-in/out)<br />
-<strong>Triggered by</strong>: <code>pyscn analyze</code>, <code>pyscn check --select deps</code></p>
+<strong>Triggered by</strong>: <code>pyscn analyze</code>, <code>pyscn check --select arch</code></p>
 <h2 id="what-it-does">What it does<a class="headerlink" href="#what-it-does" title="Permanent link">&para;</a></h2>
 <p>Flags a module that mixes more than <code>architecture.max_responsibilities</code> (default <code>3</code>) distinct dependency concerns, or that acts as a fan-in/fan-out hub for more concerns than the rest of the project does on average.</p>
 <p>A "concern" is inferred from the names of the module's dependencies: for each module it imports, the analyzer takes the first segment of the dependency's path that is not part of the current module's path and not a generic catch-all (<code>base</code>, <code>common</code>, <code>helpers</code>, <code>node</code>, <code>shared</code>, <code>util</code>, <code>utils</code>). Modules in the module's own package (its siblings) all count as one concern named after that package, so a facade over private helpers is not counted as one concern per file; sibling subpackages still count separately. Those segments are deduplicated; the count is the number of responsibilities pyscn attributes to the module. Modules that import it (fan-in) do not contribute concerns — being widely reused is not a responsibility.</p>
@@ -3520,7 +3520,7 @@
 <tr>
 <td><a href="../../configuration/reference/#architecture"><code>architecture.fail_on_violations</code></a></td>
 <td><code>false</code></td>
-<td>Non-zero exit code on violation.</td>
+<td>Makes <a href="../../cli/check/"><code>pyscn check</code></a> exit 1 on a violation of severity error.</td>
 </tr>
 </tbody>
 </table>

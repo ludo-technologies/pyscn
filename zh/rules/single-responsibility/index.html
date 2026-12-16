@@ -3454,7 +3454,7 @@
 <h1 id="single-responsibility">single-responsibility<a class="headerlink" href="#single-responsibility" title="Permanent link">&para;</a></h1>
 <p><strong>Category</strong>: 模块结构<br />
 <strong>Severity</strong>: Warning（当模块同时是高扇入/扇出的枢纽时为 Error）<br />
-<strong>Triggered by</strong>: <code>pyscn analyze</code>, <code>pyscn check --select deps</code></p>
+<strong>Triggered by</strong>: <code>pyscn analyze</code>, <code>pyscn check --select arch</code></p>
 <h2 id="_1">检测内容<a class="headerlink" href="#_1" title="Permanent link">&para;</a></h2>
 <p>标记承担超过 <code>architecture.max_responsibilities</code>（默认 <code>3</code>）个不同依赖关注点的模块，或扇入扇出均高于项目平均水平的枢纽模块。</p>
 <p>"关注点"由该模块依赖的名称推断而来：对于它导入的每个模块，分析器取依赖路径中与当前模块不重叠的第一个段，并跳过通用兜底名称（<code>base</code>、<code>common</code>、<code>helpers</code>、<code>node</code>、<code>shared</code>、<code>util</code>、<code>utils</code>）。同一包内的兄弟模块统一计为一个以该包命名的关注点，因此组合私有辅助模块的门面模块不会按文件逐个计为关注点；兄弟子包仍分别计数。去重后的段数即为 pyscn 归属于该模块的职责数量。导入它的模块（扇入）不计入关注点——被广泛复用本身不是一种职责。</p>
@@ -3520,7 +3520,7 @@
 <tr>
 <td><a href="../../configuration/reference/#architecture"><code>architecture.fail_on_violations</code></a></td>
 <td><code>false</code></td>
-<td>发现违规时以非零退出码退出。</td>
+<td>出现严重级别为 error 的违规时，<a href="../../cli/check/"><code>pyscn check</code></a> 以退出码 1 退出。</td>
 </tr>
 </tbody>
 </table>

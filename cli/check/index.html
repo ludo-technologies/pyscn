@@ -3519,7 +3519,7 @@
 <tbody>
 <tr>
 <td><code>-s, --select &lt;list&gt;</code></td>
-<td>Run only the listed analyses. Values: <code>complexity</code>, <code>deadcode</code>, <code>clones</code>, <code>deps</code> (alias <code>circular</code>), <code>mockdata</code>, <code>di</code>.</td>
+<td>Run only the listed analyses. Values: <code>complexity</code>, <code>deadcode</code>, <code>clones</code>, <code>deps</code> (alias <code>circular</code>), <code>arch</code>, <code>mockdata</code>, <code>di</code>.</td>
 </tr>
 <tr>
 <td><code>--skip-clones</code></td>
@@ -3527,7 +3527,8 @@
 </tr>
 </tbody>
 </table>
-<p>Default (no <code>--select</code>): runs <code>complexity</code>, <code>deadcode</code>, <strong>and <code>clones</code></strong>. <code>deps</code>, <code>mockdata</code>, and <code>di</code> are opt-in via <code>--select</code>. Pass <code>--skip-clones</code> to skip clone detection without switching to <code>--select</code>.</p>
+<p>Default (no <code>--select</code>): runs <code>complexity</code>, <code>deadcode</code>, <strong>and <code>clones</code></strong>. <code>deps</code>, <code>arch</code>, <code>mockdata</code>, and <code>di</code> are opt-in via <code>--select</code>. Pass <code>--skip-clones</code> to skip clone detection without switching to <code>--select</code>.</p>
+<p><code>arch</code> fails the check on every architecture violation of severity error. A layer violation counts only when <code>[architecture]</code> defines layers, rules or a style. Layers that pyscn guesses from directory names are not rules the project agreed to, so they never fail the check. Setting <code>fail_on_violations = true</code> in <code>[architecture]</code> adds <code>arch</code> to the default run.</p>
 <h3 id="threshold-overrides">Threshold overrides<a class="headerlink" href="#threshold-overrides" title="Permanent link">&para;</a></h3>
 <table>
 <thead>
@@ -3626,14 +3627,17 @@
 </span><span id="__span-1-10"><a id="__codelineno-1-10" name="__codelineno-1-10" href="#__codelineno-1-10"></a><span class="c1"># Check for circular imports</span>
 </span><span id="__span-1-11"><a id="__codelineno-1-11" name="__codelineno-1-11" href="#__codelineno-1-11"></a>pyscn<span class="w"> </span>check<span class="w"> </span>--select<span class="w"> </span>deps<span class="w"> </span>src/
 </span><span id="__span-1-12"><a id="__codelineno-1-12" name="__codelineno-1-12" href="#__codelineno-1-12"></a>
-</span><span id="__span-1-13"><a id="__codelineno-1-13" name="__codelineno-1-13" href="#__codelineno-1-13"></a><span class="c1"># Allow existing dead code while you clean it up</span>
-</span><span id="__span-1-14"><a id="__codelineno-1-14" name="__codelineno-1-14" href="#__codelineno-1-14"></a>pyscn<span class="w"> </span>check<span class="w"> </span>--allow-dead-code<span class="w"> </span>src/
+</span><span id="__span-1-13"><a id="__codelineno-1-13" name="__codelineno-1-13" href="#__codelineno-1-13"></a><span class="c1"># Enforce the layer rules defined in [architecture]</span>
+</span><span id="__span-1-14"><a id="__codelineno-1-14" name="__codelineno-1-14" href="#__codelineno-1-14"></a>pyscn<span class="w"> </span>check<span class="w"> </span>--select<span class="w"> </span>arch<span class="w"> </span>src/
 </span><span id="__span-1-15"><a id="__codelineno-1-15" name="__codelineno-1-15" href="#__codelineno-1-15"></a>
-</span><span id="__span-1-16"><a id="__codelineno-1-16" name="__codelineno-1-16" href="#__codelineno-1-16"></a><span class="c1"># Detect DI anti-patterns (opt-in)</span>
-</span><span id="__span-1-17"><a id="__codelineno-1-17" name="__codelineno-1-17" href="#__codelineno-1-17"></a>pyscn<span class="w"> </span>check<span class="w"> </span>--select<span class="w"> </span>di<span class="w"> </span>src/
+</span><span id="__span-1-16"><a id="__codelineno-1-16" name="__codelineno-1-16" href="#__codelineno-1-16"></a><span class="c1"># Allow existing dead code while you clean it up</span>
+</span><span id="__span-1-17"><a id="__codelineno-1-17" name="__codelineno-1-17" href="#__codelineno-1-17"></a>pyscn<span class="w"> </span>check<span class="w"> </span>--allow-dead-code<span class="w"> </span>src/
 </span><span id="__span-1-18"><a id="__codelineno-1-18" name="__codelineno-1-18" href="#__codelineno-1-18"></a>
-</span><span id="__span-1-19"><a id="__codelineno-1-19" name="__codelineno-1-19" href="#__codelineno-1-19"></a><span class="c1"># Quiet mode — ideal for CI logs</span>
-</span><span id="__span-1-20"><a id="__codelineno-1-20" name="__codelineno-1-20" href="#__codelineno-1-20"></a>pyscn<span class="w"> </span>check<span class="w"> </span>--quiet<span class="w"> </span>.
+</span><span id="__span-1-19"><a id="__codelineno-1-19" name="__codelineno-1-19" href="#__codelineno-1-19"></a><span class="c1"># Detect DI anti-patterns (opt-in)</span>
+</span><span id="__span-1-20"><a id="__codelineno-1-20" name="__codelineno-1-20" href="#__codelineno-1-20"></a>pyscn<span class="w"> </span>check<span class="w"> </span>--select<span class="w"> </span>di<span class="w"> </span>src/
+</span><span id="__span-1-21"><a id="__codelineno-1-21" name="__codelineno-1-21" href="#__codelineno-1-21"></a>
+</span><span id="__span-1-22"><a id="__codelineno-1-22" name="__codelineno-1-22" href="#__codelineno-1-22"></a><span class="c1"># Quiet mode — ideal for CI logs</span>
+</span><span id="__span-1-23"><a id="__codelineno-1-23" name="__codelineno-1-23" href="#__codelineno-1-23"></a>pyscn<span class="w"> </span>check<span class="w"> </span>--quiet<span class="w"> </span>.
 </span></code></pre></div>
 <h2 id="relationship-to-analyze">Relationship to <code>analyze</code><a class="headerlink" href="#relationship-to-analyze" title="Permanent link">&para;</a></h2>
 <p><code>check</code> uses the same analyzers and the same configuration file as <code>analyze</code>. The differences:</p>
@@ -3665,6 +3669,11 @@
 <td>Dependency analysis</td>
 <td>On by default</td>
 <td>Off by default (opt-in via <code>--select deps</code>)</td>
+</tr>
+<tr>
+<td>Architecture rules</td>
+<td>Reported</td>
+<td>Off by default (opt-in via <code>--select arch</code> or <code>fail_on_violations = true</code>)</td>
 </tr>
 <tr>
 <td>Speed</td>

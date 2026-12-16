@@ -3454,7 +3454,7 @@
 <h1 id="low-package-cohesion">low-package-cohesion<a class="headerlink" href="#low-package-cohesion" title="Permanent link">&para;</a></h1>
 <p><strong>Category</strong>: 模块结构<br />
 <strong>Severity</strong>: Warning<br />
-<strong>Triggered by</strong>: <code>pyscn analyze</code>, <code>pyscn check --select deps</code></p>
+<strong>Triggered by</strong>: <code>pyscn analyze</code>, <code>pyscn check --select arch</code></p>
 <h2 id="_1">检测内容<a class="headerlink" href="#_1" title="Permanent link">&para;</a></h2>
 <p>标记内部内聚度分数低于 <code>architecture.min_cohesion</code>（默认 <code>0.5</code>）的包。内聚度衡量的是子模块之间实际包内导入数与可能导入数的比率——一个子模块之间从不相互导入的包得分为 <code>0</code>。</p>
 <h2 id="_2">为什么这是一个问题<a class="headerlink" href="#_2" title="Permanent link">&para;</a></h2>
@@ -3508,7 +3508,7 @@
 <tr>
 <td><a href="../../configuration/reference/#architecture"><code>architecture.fail_on_violations</code></a></td>
 <td><code>false</code></td>
-<td>发现违规时以非零退出码退出。</td>
+<td>出现严重级别为 error 的违规时，<a href="../../cli/check/"><code>pyscn check</code></a> 以退出码 1 退出。</td>
 </tr>
 </tbody>
 </table>

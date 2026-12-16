@@ -3519,7 +3519,7 @@
 <tbody>
 <tr>
 <td><code>-s, --select &lt;list&gt;</code></td>
-<td>指定した解析のみ実行します。値: <code>complexity</code>、<code>deadcode</code>、<code>clones</code>、<code>deps</code>（エイリアス <code>circular</code>）、<code>mockdata</code>、<code>di</code>。</td>
+<td>指定した解析のみ実行します。値: <code>complexity</code>、<code>deadcode</code>、<code>clones</code>、<code>deps</code>（エイリアス <code>circular</code>）、<code>arch</code>、<code>mockdata</code>、<code>di</code>。</td>
 </tr>
 <tr>
 <td><code>--skip-clones</code></td>
@@ -3527,7 +3527,8 @@
 </tr>
 </tbody>
 </table>
-<p>デフォルト（<code>--select</code> なし）: <code>complexity</code>、<code>deadcode</code>、<strong>および <code>clones</code></strong> を実行します。<code>deps</code>、<code>mockdata</code>、<code>di</code> は <code>--select</code> で明示的に指定する必要があります。<code>--select</code> に切り替えずにクローン検出をスキップするには <code>--skip-clones</code> を使ってください。</p>
+<p>デフォルト（<code>--select</code> なし）: <code>complexity</code>、<code>deadcode</code>、<strong>および <code>clones</code></strong> を実行します。<code>deps</code>、<code>arch</code>、<code>mockdata</code>、<code>di</code> は <code>--select</code> で明示的に指定する必要があります。<code>--select</code> に切り替えずにクローン検出をスキップするには <code>--skip-clones</code> を使ってください。</p>
+<p><code>arch</code> は、重大度 error のアーキテクチャ違反が 1 件でもあるとチェックを失敗させます。レイヤー違反は、<code>[architecture]</code> にレイヤー、ルール、またはスタイルが定義されている場合にのみ数えます。pyscn がディレクトリ名から推測したレイヤーはプロジェクトが決めたルールではないため、チェックを失敗させません。<code>[architecture]</code> で <code>fail_on_violations = true</code> を設定すると、既定の実行に <code>arch</code> が加わります。</p>
 <h3 id="_4">しきい値のオーバーライド<a class="headerlink" href="#_4" title="Permanent link">&para;</a></h3>
 <table>
 <thead>
@@ -3626,14 +3627,17 @@
 </span><span id="__span-1-10"><a id="__codelineno-1-10" name="__codelineno-1-10" href="#__codelineno-1-10"></a><span class="c1"># Check for circular imports</span>
 </span><span id="__span-1-11"><a id="__codelineno-1-11" name="__codelineno-1-11" href="#__codelineno-1-11"></a>pyscn<span class="w"> </span>check<span class="w"> </span>--select<span class="w"> </span>deps<span class="w"> </span>src/
 </span><span id="__span-1-12"><a id="__codelineno-1-12" name="__codelineno-1-12" href="#__codelineno-1-12"></a>
-</span><span id="__span-1-13"><a id="__codelineno-1-13" name="__codelineno-1-13" href="#__codelineno-1-13"></a><span class="c1"># Allow existing dead code while you clean it up</span>
-</span><span id="__span-1-14"><a id="__codelineno-1-14" name="__codelineno-1-14" href="#__codelineno-1-14"></a>pyscn<span class="w"> </span>check<span class="w"> </span>--allow-dead-code<span class="w"> </span>src/
+</span><span id="__span-1-13"><a id="__codelineno-1-13" name="__codelineno-1-13" href="#__codelineno-1-13"></a><span class="c1"># [architecture] で定義したレイヤールールを強制する</span>
+</span><span id="__span-1-14"><a id="__codelineno-1-14" name="__codelineno-1-14" href="#__codelineno-1-14"></a>pyscn<span class="w"> </span>check<span class="w"> </span>--select<span class="w"> </span>arch<span class="w"> </span>src/
 </span><span id="__span-1-15"><a id="__codelineno-1-15" name="__codelineno-1-15" href="#__codelineno-1-15"></a>
-</span><span id="__span-1-16"><a id="__codelineno-1-16" name="__codelineno-1-16" href="#__codelineno-1-16"></a><span class="c1"># Detect DI anti-patterns (opt-in)</span>
-</span><span id="__span-1-17"><a id="__codelineno-1-17" name="__codelineno-1-17" href="#__codelineno-1-17"></a>pyscn<span class="w"> </span>check<span class="w"> </span>--select<span class="w"> </span>di<span class="w"> </span>src/
+</span><span id="__span-1-16"><a id="__codelineno-1-16" name="__codelineno-1-16" href="#__codelineno-1-16"></a><span class="c1"># Allow existing dead code while you clean it up</span>
+</span><span id="__span-1-17"><a id="__codelineno-1-17" name="__codelineno-1-17" href="#__codelineno-1-17"></a>pyscn<span class="w"> </span>check<span class="w"> </span>--allow-dead-code<span class="w"> </span>src/
 </span><span id="__span-1-18"><a id="__codelineno-1-18" name="__codelineno-1-18" href="#__codelineno-1-18"></a>
-</span><span id="__span-1-19"><a id="__codelineno-1-19" name="__codelineno-1-19" href="#__codelineno-1-19"></a><span class="c1"># Quiet mode — ideal for CI logs</span>
-</span><span id="__span-1-20"><a id="__codelineno-1-20" name="__codelineno-1-20" href="#__codelineno-1-20"></a>pyscn<span class="w"> </span>check<span class="w"> </span>--quiet<span class="w"> </span>.
+</span><span id="__span-1-19"><a id="__codelineno-1-19" name="__codelineno-1-19" href="#__codelineno-1-19"></a><span class="c1"># Detect DI anti-patterns (opt-in)</span>
+</span><span id="__span-1-20"><a id="__codelineno-1-20" name="__codelineno-1-20" href="#__codelineno-1-20"></a>pyscn<span class="w"> </span>check<span class="w"> </span>--select<span class="w"> </span>di<span class="w"> </span>src/
+</span><span id="__span-1-21"><a id="__codelineno-1-21" name="__codelineno-1-21" href="#__codelineno-1-21"></a>
+</span><span id="__span-1-22"><a id="__codelineno-1-22" name="__codelineno-1-22" href="#__codelineno-1-22"></a><span class="c1"># Quiet mode — ideal for CI logs</span>
+</span><span id="__span-1-23"><a id="__codelineno-1-23" name="__codelineno-1-23" href="#__codelineno-1-23"></a>pyscn<span class="w"> </span>check<span class="w"> </span>--quiet<span class="w"> </span>.
 </span></code></pre></div>
 <h2 id="analyze"><code>analyze</code> との関係<a class="headerlink" href="#analyze" title="Permanent link">&para;</a></h2>
 <p><code>check</code> は <code>analyze</code> と同じ解析エンジンおよび設定ファイルを使用します。違いは以下のとおりです:</p>
@@ -3665,6 +3669,11 @@
 <td>依存関係解析</td>
 <td>デフォルトで有効</td>
 <td>デフォルトで無効（<code>--select deps</code> でオプトイン）</td>
+</tr>
+<tr>
+<td>アーキテクチャルール</td>
+<td>レポートに表示</td>
+<td>デフォルトで無効（<code>--select arch</code> または <code>fail_on_violations = true</code> でオプトイン）</td>
 </tr>
 <tr>
 <td>速度</td>

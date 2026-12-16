@@ -3519,7 +3519,7 @@
 <tbody>
 <tr>
 <td><code>-s, --select &lt;list&gt;</code></td>
-<td>N'exécute que les analyses listées. Valeurs : <code>complexity</code>, <code>deadcode</code>, <code>clones</code>, <code>deps</code> (alias <code>circular</code>), <code>mockdata</code>, <code>di</code>.</td>
+<td>N'exécute que les analyses listées. Valeurs : <code>complexity</code>, <code>deadcode</code>, <code>clones</code>, <code>deps</code> (alias <code>circular</code>), <code>arch</code>, <code>mockdata</code>, <code>di</code>.</td>
 </tr>
 <tr>
 <td><code>--skip-clones</code></td>
@@ -3527,7 +3527,8 @@
 </tr>
 </tbody>
 </table>
-<p>Par défaut (sans <code>--select</code>) : exécute <code>complexity</code>, <code>deadcode</code>, <strong>et <code>clones</code></strong>. <code>deps</code>, <code>mockdata</code> et <code>di</code> sont en opt-in via <code>--select</code>. Passez <code>--skip-clones</code> pour ignorer la détection de clones sans passer à <code>--select</code>.</p>
+<p>Par défaut (sans <code>--select</code>) : exécute <code>complexity</code>, <code>deadcode</code>, <strong>et <code>clones</code></strong>. <code>deps</code>, <code>arch</code>, <code>mockdata</code> et <code>di</code> sont en opt-in via <code>--select</code>. Passez <code>--skip-clones</code> pour ignorer la détection de clones sans passer à <code>--select</code>.</p>
+<p><code>arch</code> fait échouer la vérification pour toute violation d'architecture de sévérité error. Une violation de couche ne compte que si <code>[architecture]</code> définit des couches, des règles ou un style. Les couches que pyscn devine à partir des noms de répertoires ne sont pas des règles choisies par le projet et ne font donc jamais échouer la vérification. Définir <code>fail_on_violations = true</code> dans <code>[architecture]</code> ajoute <code>arch</code> à l'exécution par défaut.</p>
 <h3 id="surcharges-de-seuils">Surcharges de seuils<a class="headerlink" href="#surcharges-de-seuils" title="Permanent link">&para;</a></h3>
 <table>
 <thead>
@@ -3626,14 +3627,17 @@
 </span><span id="__span-1-10"><a id="__codelineno-1-10" name="__codelineno-1-10" href="#__codelineno-1-10"></a><span class="c1"># Vérifier les imports circulaires</span>
 </span><span id="__span-1-11"><a id="__codelineno-1-11" name="__codelineno-1-11" href="#__codelineno-1-11"></a>pyscn<span class="w"> </span>check<span class="w"> </span>--select<span class="w"> </span>deps<span class="w"> </span>src/
 </span><span id="__span-1-12"><a id="__codelineno-1-12" name="__codelineno-1-12" href="#__codelineno-1-12"></a>
-</span><span id="__span-1-13"><a id="__codelineno-1-13" name="__codelineno-1-13" href="#__codelineno-1-13"></a><span class="c1"># Tolérer le code mort existant pendant le nettoyage</span>
-</span><span id="__span-1-14"><a id="__codelineno-1-14" name="__codelineno-1-14" href="#__codelineno-1-14"></a>pyscn<span class="w"> </span>check<span class="w"> </span>--allow-dead-code<span class="w"> </span>src/
+</span><span id="__span-1-13"><a id="__codelineno-1-13" name="__codelineno-1-13" href="#__codelineno-1-13"></a><span class="c1"># Faire respecter les règles de couches définies dans [architecture]</span>
+</span><span id="__span-1-14"><a id="__codelineno-1-14" name="__codelineno-1-14" href="#__codelineno-1-14"></a>pyscn<span class="w"> </span>check<span class="w"> </span>--select<span class="w"> </span>arch<span class="w"> </span>src/
 </span><span id="__span-1-15"><a id="__codelineno-1-15" name="__codelineno-1-15" href="#__codelineno-1-15"></a>
-</span><span id="__span-1-16"><a id="__codelineno-1-16" name="__codelineno-1-16" href="#__codelineno-1-16"></a><span class="c1"># Détecter les anti-patterns DI (opt-in)</span>
-</span><span id="__span-1-17"><a id="__codelineno-1-17" name="__codelineno-1-17" href="#__codelineno-1-17"></a>pyscn<span class="w"> </span>check<span class="w"> </span>--select<span class="w"> </span>di<span class="w"> </span>src/
+</span><span id="__span-1-16"><a id="__codelineno-1-16" name="__codelineno-1-16" href="#__codelineno-1-16"></a><span class="c1"># Tolérer le code mort existant pendant le nettoyage</span>
+</span><span id="__span-1-17"><a id="__codelineno-1-17" name="__codelineno-1-17" href="#__codelineno-1-17"></a>pyscn<span class="w"> </span>check<span class="w"> </span>--allow-dead-code<span class="w"> </span>src/
 </span><span id="__span-1-18"><a id="__codelineno-1-18" name="__codelineno-1-18" href="#__codelineno-1-18"></a>
-</span><span id="__span-1-19"><a id="__codelineno-1-19" name="__codelineno-1-19" href="#__codelineno-1-19"></a><span class="c1"># Mode silencieux — idéal pour les journaux CI</span>
-</span><span id="__span-1-20"><a id="__codelineno-1-20" name="__codelineno-1-20" href="#__codelineno-1-20"></a>pyscn<span class="w"> </span>check<span class="w"> </span>--quiet<span class="w"> </span>.
+</span><span id="__span-1-19"><a id="__codelineno-1-19" name="__codelineno-1-19" href="#__codelineno-1-19"></a><span class="c1"># Détecter les anti-patterns DI (opt-in)</span>
+</span><span id="__span-1-20"><a id="__codelineno-1-20" name="__codelineno-1-20" href="#__codelineno-1-20"></a>pyscn<span class="w"> </span>check<span class="w"> </span>--select<span class="w"> </span>di<span class="w"> </span>src/
+</span><span id="__span-1-21"><a id="__codelineno-1-21" name="__codelineno-1-21" href="#__codelineno-1-21"></a>
+</span><span id="__span-1-22"><a id="__codelineno-1-22" name="__codelineno-1-22" href="#__codelineno-1-22"></a><span class="c1"># Mode silencieux — idéal pour les journaux CI</span>
+</span><span id="__span-1-23"><a id="__codelineno-1-23" name="__codelineno-1-23" href="#__codelineno-1-23"></a>pyscn<span class="w"> </span>check<span class="w"> </span>--quiet<span class="w"> </span>.
 </span></code></pre></div>
 <h2 id="relation-avec-analyze">Relation avec <code>analyze</code><a class="headerlink" href="#relation-avec-analyze" title="Permanent link">&para;</a></h2>
 <p><code>check</code> utilise les mêmes analyseurs et le même fichier de configuration qu'<code>analyze</code>. Les différences :</p>
@@ -3665,6 +3669,11 @@
 <td>Analyse des dépendances</td>
 <td>Activée par défaut</td>
 <td>Désactivée par défaut (opt-in via <code>--select deps</code>)</td>
+</tr>
+<tr>
+<td>Règles d'architecture</td>
+<td>Signalées dans le rapport</td>
+<td>Désactivées par défaut (opt-in via <code>--select arch</code> ou <code>fail_on_violations = true</code>)</td>
 </tr>
 <tr>
 <td>Vitesse</td>

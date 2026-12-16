@@ -3454,7 +3454,7 @@
 <h1 id="layer-violation">layer-violation<a class="headerlink" href="#layer-violation" title="Permanent link">&para;</a></h1>
 <p><strong>カテゴリ</strong>: モジュール構造<br />
 <strong>重大度</strong>: <code>architecture.rules[].severity</code> で設定可能<br />
-<strong>トリガー</strong>: <code>pyscn analyze</code>, <code>pyscn check --select deps</code></p>
+<strong>トリガー</strong>: <code>pyscn analyze</code>, <code>pyscn check --select arch</code></p>
 <h2 id="_1">検出内容<a class="headerlink" href="#_1" title="Permanent link">&para;</a></h2>
 <p>ソースモジュールのレイヤーがターゲットモジュールのレイヤーに依存することが許可されていない場合に、<code>import</code> 文を検出します。許可ルールは設定した <code>[[architecture.rules]]</code> に基づきます。レイヤーは <code>[[architecture.layers]]</code> で定義されたパッケージ名のフラグメントにマッチすることで、モジュールに割り当てられます。</p>
 <h2 id="_2">なぜ問題なのか<a class="headerlink" href="#_2" title="Permanent link">&para;</a></h2>
@@ -3540,7 +3540,7 @@
 <tr>
 <td><a href="../../configuration/reference/#architecture"><code>architecture.fail_on_violations</code></a></td>
 <td><code>false</code></td>
-<td>違反が検出された場合にゼロ以外の終了コードを返します。</td>
+<td>重大度 error の違反があると <a href="../../cli/check/"><code>pyscn check</code></a> が終了コード 1 で終了します。</td>
 </tr>
 </tbody>
 </table>

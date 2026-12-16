@@ -3454,7 +3454,7 @@
 <h1 id="low-package-cohesion">low-package-cohesion<a class="headerlink" href="#low-package-cohesion" title="Permanent link">&para;</a></h1>
 <p><strong>Category</strong>: Module Structure<br />
 <strong>Severity</strong>: Warning<br />
-<strong>Triggered by</strong>: <code>pyscn analyze</code>, <code>pyscn check --select deps</code></p>
+<strong>Triggered by</strong>: <code>pyscn analyze</code>, <code>pyscn check --select arch</code></p>
 <h2 id="what-it-does">What it does<a class="headerlink" href="#what-it-does" title="Permanent link">&para;</a></h2>
 <p>Flags a package whose internal cohesion score falls below <code>architecture.min_cohesion</code> (default <code>0.5</code>). Cohesion is measured as the ratio of actual intra-package imports to the number possible between its submodules — a package whose modules never import each other scores <code>0</code>.</p>
 <h2 id="why-is-this-a-problem">Why is this a problem?<a class="headerlink" href="#why-is-this-a-problem" title="Permanent link">&para;</a></h2>
@@ -3508,7 +3508,7 @@
 <tr>
 <td><a href="../../configuration/reference/#architecture"><code>architecture.fail_on_violations</code></a></td>
 <td><code>false</code></td>
-<td>Non-zero exit code on violation.</td>
+<td>Makes <a href="../../cli/check/"><code>pyscn check</code></a> exit 1 on a violation of severity error.</td>
 </tr>
 </tbody>
 </table>

@@ -3454,7 +3454,7 @@
 <h1 id="layer-violation">layer-violation<a class="headerlink" href="#layer-violation" title="Permanent link">&para;</a></h1>
 <p><strong>Catégorie</strong> : Structure des modules<br />
 <strong>Sévérité</strong> : Configurable via <code>architecture.rules[].severity</code><br />
-<strong>Déclenchée par</strong> : <code>pyscn analyze</code>, <code>pyscn check --select deps</code></p>
+<strong>Déclenchée par</strong> : <code>pyscn analyze</code>, <code>pyscn check --select arch</code></p>
 <h2 id="ce-quelle-fait">Ce qu'elle fait<a class="headerlink" href="#ce-quelle-fait" title="Permanent link">&para;</a></h2>
 <p>Signale une instruction <code>import</code> lorsque la couche du module source n'est pas autorisée à dépendre de la couche du module cible, selon les <code>[[architecture.rules]]</code> que vous avez configurées. Les couches sont assignées aux modules en faisant correspondre les fragments de noms de paquets définis dans <code>[[architecture.layers]]</code>.</p>
 <h2 id="pourquoi-est-ce-un-probleme">Pourquoi est-ce un problème ?<a class="headerlink" href="#pourquoi-est-ce-un-probleme" title="Permanent link">&para;</a></h2>
@@ -3540,7 +3540,7 @@
 <tr>
 <td><a href="../../configuration/reference/#architecture"><code>architecture.fail_on_violations</code></a></td>
 <td><code>false</code></td>
-<td>Code de sortie non nul lorsqu'une violation est détectée.</td>
+<td>Fait terminer <a href="../../cli/check/"><code>pyscn check</code></a> avec le code 1 en cas de violation de sévérité error.</td>
 </tr>
 </tbody>
 </table>

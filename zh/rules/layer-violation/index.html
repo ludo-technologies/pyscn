@@ -3454,7 +3454,7 @@
 <h1 id="layer-violation">layer-violation<a class="headerlink" href="#layer-violation" title="Permanent link">&para;</a></h1>
 <p><strong>Category</strong>: 模块结构<br />
 <strong>Severity</strong>: Configurable via <code>architecture.rules[].severity</code><br />
-<strong>Triggered by</strong>: <code>pyscn analyze</code>, <code>pyscn check --select deps</code></p>
+<strong>Triggered by</strong>: <code>pyscn analyze</code>, <code>pyscn check --select arch</code></p>
 <h2 id="_1">检测内容<a class="headerlink" href="#_1" title="Permanent link">&para;</a></h2>
 <p>当源模块所在层不允许依赖目标模块所在层时，标记该 <code>import</code> 语句。层的允许关系根据你配置的 <code>[[architecture.rules]]</code> 来判定。层通过匹配 <code>[[architecture.layers]]</code> 中定义的包名片段来分配给模块。</p>
 <h2 id="_2">为什么这是一个问题<a class="headerlink" href="#_2" title="Permanent link">&para;</a></h2>
@@ -3540,7 +3540,7 @@
 <tr>
 <td><a href="../../configuration/reference/#architecture"><code>architecture.fail_on_violations</code></a></td>
 <td><code>false</code></td>
-<td>发现违规时以非零退出码退出。</td>
+<td>出现严重级别为 error 的违规时，<a href="../../cli/check/"><code>pyscn check</code></a> 以退出码 1 退出。</td>
 </tr>
 </tbody>
 </table>

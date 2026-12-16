@@ -3454,7 +3454,7 @@
 <h1 id="single-responsibility">single-responsibility<a class="headerlink" href="#single-responsibility" title="Permanent link">&para;</a></h1>
 <p><strong>Catégorie</strong> : Structure des modules<br />
 <strong>Sévérité</strong> : Warning (Error lorsque le module est aussi un hub avec un fan-in/out très élevé)<br />
-<strong>Déclenchée par</strong> : <code>pyscn analyze</code>, <code>pyscn check --select deps</code></p>
+<strong>Déclenchée par</strong> : <code>pyscn analyze</code>, <code>pyscn check --select arch</code></p>
 <h2 id="ce-quelle-fait">Ce qu'elle fait<a class="headerlink" href="#ce-quelle-fait" title="Permanent link">&para;</a></h2>
 <p>Signale un module qui mélange plus de <code>architecture.max_responsibilities</code> (par défaut <code>3</code>) préoccupations de dépendance distinctes, ou qui agit comme un hub fan-in/fan-out pour plus de préoccupations que la moyenne du reste du projet.</p>
 <p>Une « préoccupation » est déduite des noms des dépendances du module : pour chaque module qu'il importe, l'analyseur prend le premier segment du chemin de la dépendance qui ne fait pas partie du chemin du module courant et qui n'est pas un terme générique fourre-tout (<code>base</code>, <code>common</code>, <code>helpers</code>, <code>node</code>, <code>shared</code>, <code>util</code>, <code>utils</code>). Les modules du même paquet que le module (ses modules frères) comptent tous comme une seule préoccupation nommée d'après ce paquet, afin qu'une façade sur des helpers privés ne compte pas une préoccupation par fichier ; les sous-paquets frères continuent de compter séparément. Ces segments sont dédupliqués ; le compte donne le nombre de responsabilités que pyscn attribue au module. Les modules qui l'importent (fan-in) ne contribuent aucune préoccupation — être largement réutilisé n'est pas une responsabilité.</p>
@@ -3520,7 +3520,7 @@
 <tr>
 <td><a href="../../configuration/reference/#architecture"><code>architecture.fail_on_violations</code></a></td>
 <td><code>false</code></td>
-<td>Code de sortie non nul en cas de violation.</td>
+<td>Fait terminer <a href="../../cli/check/"><code>pyscn check</code></a> avec le code 1 en cas de violation de sévérité error.</td>
 </tr>
 </tbody>
 </table>
