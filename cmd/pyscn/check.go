@@ -58,9 +58,12 @@ This command performs a fast analysis with predefined thresholds:
 • Dead Code: Fails if any critical dead code is found
 • Clones: Reports clones with similarity > 0.8 (warning only)
 • Circular Dependencies: Fails if any cycles are detected
+• Architecture: Fails if any architecture violation of severity error is found
 • DI Anti-patterns: Detects dependency injection anti-patterns
 • Parse Errors: Fails if any target file cannot be read or parsed
 By default, complexity, dead code, and clones analyses are run. Use --select to choose specific analyses.
+The architecture check also runs by default when the configuration sets
+[architecture] fail_on_violations = true.
 
 Exit codes:
 • 0: No issues found
@@ -85,6 +88,9 @@ Examples:
 
   # Check only for circular dependencies
   pyscn check --select deps src/
+
+  # Check the layer rules defined in [architecture]
+  pyscn check --select arch src/
 
   # Check for DI anti-patterns
   pyscn check --select di src/
@@ -134,7 +140,7 @@ Examples:
 
 	// Select specific analyses to run
 	cmd.Flags().StringSliceVarP(&c.selectAnalyses, "select", "s", []string{},
-		"Comma-separated list of analyses to run: complexity, deadcode, clones, deps, mockdata, di")
+		"Comma-separated list of analyses to run: complexity, deadcode, clones, deps, arch, mockdata, di")
 
 	return cmd
 }
@@ -153,7 +159,7 @@ func (c *CheckCommand) runCheck(cmd *cobra.Command, args []string) error {
 	// discovered but malformed config fails the quality gate instead of being
 	// silently replaced with defaults by individual loaders.
 	originalConfigFile := c.configFile
-	resolvedConfigFile, err := resolveCheckConfig(c.configFile, getTargetPathFromArgs(args))
+	resolvedConfigFile, pyscnCfg, err := resolveCheckConfig(c.configFile, getTargetPathFromArgs(args))
 	if err != nil {
 		return newAnalysisError(err)
 	}
@@ -170,17 +176,18 @@ func (c *CheckCommand) runCheck(cmd *cobra.Command, args []string) error {
 	}
 
 	// Create use case configuration
-	skipComplexity, skipDeadCode, skipClones, skipDeps, skipMockdata, skipDI := c.determineEnabledAnalyses()
+	skipComplexity, skipDeadCode, skipClones, skipDeps, skipArch, skipMockdata, skipDI := c.determineEnabledAnalyses(
+		pyscnCfg != nil && domain.BoolValue(pyscnCfg.ArchitectureFailOnViolations, false))
 
 	// Count issues found
 	var issueCount int
 	var hasErrors bool
 
 	if !c.quiet {
-		fmt.Fprintf(cmd.ErrOrStderr(), "🔍 Running quality check (%s)...\n", strings.Join(c.getEnabledAnalyses(skipComplexity, skipDeadCode, skipClones, skipDeps, skipMockdata, skipDI), ", "))
+		fmt.Fprintf(cmd.ErrOrStderr(), "🔍 Running quality check (%s)...\n", strings.Join(c.getEnabledAnalyses(skipComplexity, skipDeadCode, skipClones, skipDeps, skipArch, skipMockdata, skipDI), ", "))
 	}
 
-	response, snapshot, analysisErr := c.runCoreAnalysis(cmd, args, skipComplexity, skipDeadCode, skipClones, skipDeps)
+	response, snapshot, analysisErr := c.runCoreAnalysis(cmd, args, skipComplexity, skipDeadCode, skipClones, skipDeps, skipArch)
 	if response != nil {
 		if err := c.reportProjectDiagnostics(cmd.ErrOrStderr(), response.Diagnostics); err != nil {
 			hasErrors = true
@@ -220,6 +227,10 @@ func (c *CheckCommand) runCheck(cmd *cobra.Command, args []string) error {
 			} else if depsIssues > 0 && !c.quiet {
 				fmt.Fprintf(cmd.ErrOrStderr(), "✓ Found %d circular dependency cycle(s) (within allowed limit of %d)\n", depsIssues, c.maxCycles)
 			}
+		}
+		if !skipArch {
+			layersConfigured := service.HasExplicitArchitectureConfig(service.ArchitectureRulesFromPyscnConfig(pyscnCfg))
+			issueCount += c.countArchitectureIssues(cmd, response.System, layersConfigured)
 		}
 	}
 	if analysisErr != nil {
@@ -289,31 +300,36 @@ func isInformationalCloneAnalysisError(analysisErr error) bool {
 	return true
 }
 
-func resolveCheckConfig(configPath string, targetPath string) (string, error) {
+// resolveCheckConfig returns the resolved configuration path and the loaded
+// configuration. Both are empty when no configuration file applies.
+func resolveCheckConfig(configPath string, targetPath string) (string, *internalconfig.PyscnConfig, error) {
 	loader := internalconfig.NewTomlConfigLoader()
 	resolvedPath, err := loader.ResolveConfigPath(configPath, targetPath)
 	if err != nil {
-		return "", fmt.Errorf("failed to resolve configuration: %w", err)
+		return "", nil, fmt.Errorf("failed to resolve configuration: %w", err)
 	}
 	if resolvedPath == "" {
-		return "", nil
+		return "", nil, nil
 	}
 
-	if _, err := loader.LoadConfig(resolvedPath); err != nil {
-		return "", fmt.Errorf("failed to load configuration from %s: %w", resolvedPath, err)
+	cfg, err := loader.LoadConfig(resolvedPath)
+	if err != nil {
+		return "", nil, fmt.Errorf("failed to load configuration from %s: %w", resolvedPath, err)
 	}
 
-	return resolvedPath, nil
+	return resolvedPath, cfg, nil
 }
 
-// determineEnabledAnalyses determines which analyses should run based on flags
-func (c *CheckCommand) determineEnabledAnalyses() (skipComplexity bool, skipDeadCode bool, skipClones bool, skipDeps bool, skipMockdata bool, skipDI bool) {
+// determineEnabledAnalyses determines which analyses should run based on flags.
+// failOnArchViolations is [architecture] fail_on_violations from the config.
+func (c *CheckCommand) determineEnabledAnalyses(failOnArchViolations bool) (skipComplexity bool, skipDeadCode bool, skipClones bool, skipDeps bool, skipArch bool, skipMockdata bool, skipDI bool) {
 	if len(c.selectAnalyses) > 0 {
 		// If --select is used, only run selected analyses
 		skipComplexity = !c.containsAnalysis("complexity")
 		skipDeadCode = !c.containsAnalysis("deadcode")
 		skipClones = !c.containsAnalysis("clones")
 		skipDeps = !c.containsAnalysis("deps") && !c.containsAnalysis("circular")
+		skipArch = !c.containsAnalysis("arch")
 		skipMockdata = !c.containsAnalysis("mockdata")
 		skipDI = !c.containsAnalysis("di")
 	} else {
@@ -322,8 +338,9 @@ func (c *CheckCommand) determineEnabledAnalyses() (skipComplexity bool, skipDead
 		skipDeadCode = false      // Always run dead code analysis
 		skipClones = c.skipClones // Only skip clones if explicitly requested
 		skipDeps = true           // Skip deps by default (opt-in via --select)
-		skipMockdata = true       // Skip mockdata by default (opt-in via --select)
-		skipDI = true             // Skip DI by default (opt-in via --select)
+		skipArch = !failOnArchViolations
+		skipMockdata = true // Skip mockdata by default (opt-in via --select)
+		skipDI = true       // Skip DI by default (opt-in via --select)
 	}
 	return
 }
@@ -344,7 +361,7 @@ func (c *CheckCommand) containsAnalysis(analysis string) bool {
 }
 
 // getEnabledAnalyses returns a list of enabled analyses for display
-func (c *CheckCommand) getEnabledAnalyses(skipComplexity bool, skipDeadCode bool, skipClones bool, skipDeps bool, skipMockdata bool, skipDI bool) []string {
+func (c *CheckCommand) getEnabledAnalyses(skipComplexity bool, skipDeadCode bool, skipClones bool, skipDeps bool, skipArch bool, skipMockdata bool, skipDI bool) []string {
 	var enabled []string
 	if !skipComplexity {
 		enabled = append(enabled, "complexity")
@@ -357,6 +374,9 @@ func (c *CheckCommand) getEnabledAnalyses(skipComplexity bool, skipDeadCode bool
 	}
 	if !skipDeps {
 		enabled = append(enabled, "deps")
+	}
+	if !skipArch {
+		enabled = append(enabled, "arch")
 	}
 	if !skipMockdata {
 		enabled = append(enabled, "mockdata")
@@ -375,12 +395,13 @@ func (c *CheckCommand) validateSelectedAnalyses() error {
 		"clones":     true,
 		"deps":       true,
 		"circular":   true,
+		"arch":       true,
 		"mockdata":   true,
 		"di":         true,
 	}
 	for _, analysis := range c.selectAnalyses {
 		if !validAnalyses[strings.ToLower(analysis)] {
-			return fmt.Errorf("invalid analysis type: %s. Valid options: complexity, deadcode, clones, deps, mockdata, di", analysis)
+			return fmt.Errorf("invalid analysis type: %s. Valid options: complexity, deadcode, clones, deps, arch, mockdata, di", analysis)
 		}
 	}
 	if len(c.selectAnalyses) == 0 {

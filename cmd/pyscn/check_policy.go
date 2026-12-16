@@ -20,6 +20,7 @@ func (c *CheckCommand) runCoreAnalysis(
 	skipDeadCode bool,
 	skipClones bool,
 	skipDependencies bool,
+	skipArchitecture bool,
 ) (*domain.AnalyzeResponse, *service.ProjectSnapshot, error) {
 	useCase, err := buildAnalyzeUseCase(cmd, false)
 	if err != nil {
@@ -37,17 +38,19 @@ func (c *CheckCommand) runCoreAnalysis(
 		SkipClones:              skipClones,
 		SkipCBO:                 true,
 		SkipLCOM:                true,
-		SkipSystem:              skipDependencies,
+		SkipSystem:              skipDependencies && skipArchitecture,
 		SkipCommunities:         true,
 		SkipCommunitiesExplicit: true,
 		SelectAnalysesUsed:      true,
 		MinSeverity:             domain.DeadCodeSeverityCritical,
 	}, paths, app.AnalyzeRequestOverrides{
-		ComplexityEnabled:         domain.BoolPtr(!skipComplexity),
-		DeadCodeEnabled:           domain.BoolPtr(!skipDeadCode),
-		SystemEnabled:             domain.BoolPtr(!skipDependencies),
-		SystemAnalyzeDependencies: domain.BoolPtr(!skipDependencies),
-		SystemAnalyzeArchitecture: domain.BoolPtr(false),
+		ComplexityEnabled: domain.BoolPtr(!skipComplexity),
+		DeadCodeEnabled:   domain.BoolPtr(!skipDeadCode),
+		SystemEnabled:     domain.BoolPtr(!skipDependencies || !skipArchitecture),
+		// The architecture gate also needs the dependency result: it maps a
+		// violating module to its file.
+		SystemAnalyzeDependencies: domain.BoolPtr(!skipDependencies || !skipArchitecture),
+		SystemAnalyzeArchitecture: domain.BoolPtr(!skipArchitecture),
 		ModuleGraph: &domain.ModuleGraphOptions{
 			IncludeStdLib:     false,
 			IncludeThirdParty: false,
@@ -187,15 +190,55 @@ func (c *CheckCommand) countCircularDependencyIssues(cmd *cobra.Command, respons
 		if len(cycle.Modules) == 0 {
 			continue
 		}
-		firstModule := cycle.Modules[0]
-		filePath := firstModule
-		if metric, ok := result.ModuleMetrics[firstModule]; ok && metric != nil && metric.FilePath != "" {
-			filePath = metric.FilePath
-		}
 		if !c.quiet {
 			fmt.Fprintf(cmd.ErrOrStderr(), "%s:1:1: circular dependency detected: %s\n",
-				filePath, strings.Join(cycle.Modules, " -> "))
+				moduleFilePath(result, cycle.Modules[0]), strings.Join(cycle.Modules, " -> "))
 		}
 	}
 	return cycles.TotalCycles
+}
+
+// moduleFilePath returns the file of a module, or the module name when the
+// dependency result has no file for it (a package without __init__.py).
+func moduleFilePath(result *domain.DependencyAnalysisResult, module string) string {
+	if metric, ok := result.ModuleMetrics[module]; ok && metric != nil && metric.FilePath != "" {
+		return metric.FilePath
+	}
+	return module
+}
+
+// countArchitectureIssues counts the architecture violations of severity error
+// or higher. Layer violations count only when layersConfigured is true: layers
+// guessed from directory names are a hint for the report, not a rule the
+// project agreed to, so they must not fail a build.
+func (c *CheckCommand) countArchitectureIssues(cmd *cobra.Command, response *domain.SystemAnalysisResponse, layersConfigured bool) int {
+	if !layersConfigured && !c.quiet {
+		fmt.Fprintln(cmd.ErrOrStderr(), "ℹ️  No [architecture] layers, rules or style configured; layer rules are not checked")
+	}
+	if response == nil || response.ArchitectureAnalysis == nil || response.DependencyAnalysis == nil {
+		return 0
+	}
+
+	issueCount := 0
+	for _, violation := range response.ArchitectureAnalysis.Violations {
+		if violation.Severity != domain.ViolationSeverityError && violation.Severity != domain.ViolationSeverityCritical {
+			continue
+		}
+		if violation.Type == domain.ViolationTypeLayer && !layersConfigured {
+			continue
+		}
+		issueCount++
+		if !c.quiet {
+			fmt.Fprintf(cmd.ErrOrStderr(), "%s:1:1: %s violation: %s\n",
+				moduleFilePath(response.DependencyAnalysis, violation.Module), violation.Type, architectureViolationDetail(violation))
+		}
+	}
+	return issueCount
+}
+
+func architectureViolationDetail(violation domain.ArchitectureViolation) string {
+	if violation.Target == "" {
+		return violation.Description
+	}
+	return fmt.Sprintf("%s -> %s: %s", violation.Module, violation.Target, violation.Description)
 }
