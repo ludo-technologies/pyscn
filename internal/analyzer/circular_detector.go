@@ -64,10 +64,12 @@ type CircularDependency struct {
 
 // DependencyChain represents a chain of dependencies
 type DependencyChain struct {
-	From   string   // Starting module
-	To     string   // Ending module
-	Path   []string // Complete dependency path
-	Length int      // Length of the chain
+	From     string   // Starting module
+	To       string   // Ending module
+	Path     []string // Complete dependency path
+	Length   int      // Length of the chain
+	FilePath string   // File of From
+	Line     int      // Line of the import in From that creates the edge to To
 }
 
 // CycleSeverity represents the severity level of a circular dependency
@@ -181,6 +183,17 @@ func (cdd *CircularDependencyDetector) findDependencyChains(modules []string) []
 		moduleSet[module] = true
 	}
 
+	type edgeKey struct {
+		from string
+		to   string
+	}
+	imports := make(map[edgeKey]*ImportInfo)
+	for _, edge := range cdd.graph.Edges {
+		if moduleSet[edge.From] && moduleSet[edge.To] {
+			imports[edgeKey{edge.From, edge.To}] = edge.ImportInfo
+		}
+	}
+
 	// Find direct dependencies between modules in the component
 	for _, from := range modules {
 		if node := cdd.graph.Nodes[from]; node != nil {
@@ -197,6 +210,10 @@ func (cdd *CircularDependencyDetector) findDependencyChains(modules []string) []
 							To:     to,
 							Path:   path,
 							Length: len(path) - 1, // Number of edges
+						}
+						if imp := imports[edgeKey{from, to}]; imp != nil {
+							chain.FilePath = node.FilePath
+							chain.Line = imp.Line
 						}
 						chains = append(chains, chain)
 					}

@@ -265,6 +265,32 @@ func TestAnalyzeArchitecture_AutoDetectNoFalseLayerViolation(t *testing.T) {
 	assert.Equal(t, 1.0, result.ComplianceScore)
 }
 
+func TestEvaluateLayerRules_SetsImportLocation(t *testing.T) {
+	service := NewSystemAnalysisService()
+	graph := analyzer.NewDependencyGraph("/project")
+	graph.AddModule("app.domain.order", "/project/app/domain/order.py")
+	graph.AddModule("app.api.server", "/project/app/api/server.py")
+	graph.AddDependency("app.domain.order", "app.api.server", analyzer.DependencyEdgeFromImport, &analyzer.ImportInfo{Line: 12})
+
+	rules := &domain.ArchitectureRules{
+		Rules: []domain.LayerRule{
+			{From: "domain", Deny: []string{"presentation"}},
+		},
+	}
+	moduleToLayer := map[string]string{
+		"app.domain.order": "domain",
+		"app.api.server":   "presentation",
+	}
+
+	violations, _, _, _ := service.evaluateLayerRules(context.Background(), graph, moduleToLayer, rules)
+	require.Len(t, violations, 1)
+	assert.Equal(t, &domain.SourceLocation{
+		FilePath:  "/project/app/domain/order.py",
+		StartLine: 12,
+		EndLine:   12,
+	}, violations[0].Location)
+}
+
 func TestCalculateLayerMetrics_IgnoresUnknownLayer(t *testing.T) {
 	service := NewSystemAnalysisService()
 	layerCoupling := map[string]map[string]int{
@@ -359,6 +385,23 @@ func TestConvertCircularResults(t *testing.T) {
 	assert.Equal(t, []string{"moduleA", "moduleB"}, result.CircularDependencies[0].Modules)
 	assert.NotEmpty(t, result.CycleBreakingSuggestions)
 	require.Contains(t, result.CoreInfrastructure, "moduleB")
+}
+
+func TestConvertDependencyChains_SetsImportLocation(t *testing.T) {
+	service := NewSystemAnalysisService()
+
+	deps := service.convertDependencyChains([]analyzer.DependencyChain{
+		{From: "pkg.a", To: "pkg.b", Path: []string{"pkg.a", "pkg.b"}, Length: 1, FilePath: "/project/pkg/a.py", Line: 4},
+		{From: "pkg.a", To: "pkg.c", Path: []string{"pkg.a", "pkg.b", "pkg.c"}, Length: 2},
+	})
+
+	require.Len(t, deps, 2)
+	assert.Equal(t, &domain.SourceLocation{
+		FilePath:  "/project/pkg/a.py",
+		StartLine: 4,
+		EndLine:   4,
+	}, deps[0].Location)
+	assert.Nil(t, deps[1].Location)
 }
 
 func TestBuildSystemAnalysisSummaryAggregatesSystemResults(t *testing.T) {

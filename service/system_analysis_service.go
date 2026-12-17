@@ -664,6 +664,9 @@ func (s *SystemAnalysisServiceImpl) evaluateLayerRules(ctx context.Context, grap
 		layerCoupling[fromLayer][toLayer]++
 
 		if v := s.evaluateLayerEdge(rules, edge.From, edge.To, fromLayer, toLayer); v != nil {
+			if node := graph.Nodes[edge.From]; node != nil && edge.ImportInfo != nil && edge.ImportInfo.Line > 0 {
+				v.Location = importLocation(node.FilePath, edge.ImportInfo.Line)
+			}
 			violations = append(violations, *v)
 			severityCounts[v.Severity]++
 		}
@@ -1482,15 +1485,28 @@ func (s *SystemAnalysisServiceImpl) convertDependencyChains(chains []analyzer.De
 	var deps []domain.DependencyPath
 
 	for _, chain := range chains {
-		deps = append(deps, domain.DependencyPath{
+		dep := domain.DependencyPath{
 			From:   chain.From,
 			To:     chain.To,
 			Path:   chain.Path,
 			Length: chain.Length,
-		})
+		}
+		if chain.Line > 0 {
+			dep.Location = importLocation(chain.FilePath, chain.Line)
+		}
+		deps = append(deps, dep)
 	}
 
 	return deps
+}
+
+// importLocation returns the location of the import statement on line in filePath.
+func importLocation(filePath string, line int) *domain.SourceLocation {
+	return &domain.SourceLocation{
+		FilePath:  filePath,
+		StartLine: line,
+		EndLine:   line,
+	}
 }
 
 func minSystemAnalysis(a, b int) int {
