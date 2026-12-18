@@ -874,6 +874,38 @@ func TestCallWithBareGeneratorArgument(t *testing.T) {
 	}
 }
 
+func TestYieldFromKeepsOperand(t *testing.T) {
+	tests := []struct {
+		name     string
+		source   string
+		wantType NodeType
+		want     []string
+	}{
+		{"yield", "def f():\n    yield g(x)\n", NodeYield, []string{"g", "x"}},
+		{"yield from", "def f():\n    yield from g(x)\n", NodeYieldFrom, []string{"g", "x"}},
+		{"line continuation", "def f():\n    yield \\\n        from \\\n        g(x)\n", NodeYieldFrom, []string{"g", "x"}},
+		{"comment", "def f():\n    (yield from  # note\n        g(x))\n", NodeYieldFrom, []string{"g", "x"}},
+		{"assigned yield from", "def f():\n    r = yield from g(x)\n", NodeYieldFrom, []string{"g", "x"}},
+	}
+
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			result, err := New().Parse(context.Background(), []byte(tt.source))
+			if err != nil {
+				t.Fatalf("Parse() unexpected error: %v", err)
+			}
+
+			nodes := result.AST.FindByType(tt.wantType)
+			if len(nodes) != 1 {
+				t.Fatalf("Expected 1 %s, got %d", tt.wantType, len(nodes))
+			}
+			if got := collectNameLeaves(nodes[0]); !equalStringSet(got, tt.want) {
+				t.Fatalf("Names = %v, want %v", got, tt.want)
+			}
+		})
+	}
+}
+
 func collectNameLeaves(n *Node) []string {
 	var out []string
 	n.WalkDeep(func(child *Node) bool {

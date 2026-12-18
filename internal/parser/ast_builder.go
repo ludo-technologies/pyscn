@@ -160,9 +160,10 @@ func (b *ASTBuilder) buildNode(tsNode *sitter.Node) *Node {
 	case "generator_expression":
 		return b.buildGeneratorExp(tsNode)
 	case "yield":
+		if b.getFirstChildByType(tsNode, "from") != nil {
+			return b.buildYieldFrom(tsNode)
+		}
 		return b.buildYield(tsNode)
-	case "yield_from":
-		return b.buildYieldFrom(tsNode)
 	case "await":
 		return b.buildAwait(tsNode)
 	case "identifier":
@@ -1374,7 +1375,7 @@ func (b *ASTBuilder) buildYieldFrom(tsNode *sitter.Node) *Node {
 	childCount := int(tsNode.ChildCount())
 	for i := 0; i < childCount; i++ {
 		child := tsNode.Child(i)
-		if child != nil && child.Type() != "yield" && child.Type() != "from" {
+		if child != nil && child.Type() != "yield" && child.Type() != "from" && !b.isTrivia(child) {
 			node.Value = b.buildNode(child)
 			break
 		}
