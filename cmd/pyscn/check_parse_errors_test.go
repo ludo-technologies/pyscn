@@ -343,6 +343,28 @@ func TestCheckSelectDependenciesIncludesStubModules(t *testing.T) {
 	}
 }
 
+func TestCheckReportsCycleAtImportLine(t *testing.T) {
+	projectDir := t.TempDir()
+	files := map[string]string{
+		"a.py": "\"\"\"Module a.\"\"\"\n\nimport b\n",
+		"b.py": "import a\n",
+	}
+	for name, source := range files {
+		if err := os.WriteFile(filepath.Join(projectDir, name), []byte(source), 0o644); err != nil {
+			t.Fatalf("write %s: %v", name, err)
+		}
+	}
+
+	err, stderr := runCheckForTest(t, "--select", "deps", projectDir)
+	if err == nil {
+		t.Fatal("expected the dependency gate to detect the cycle")
+	}
+	want := filepath.Join(projectDir, "a.py") + ":3:1: circular dependency detected: a -> b"
+	if !strings.Contains(stderr, want) {
+		t.Fatalf("expected %q in output, got: %s", want, stderr)
+	}
+}
+
 func TestCheckSelectDependenciesIgnoresStubOnlyParseDiagnostics(t *testing.T) {
 	projectDir := t.TempDir()
 	files := map[string]string{

@@ -4,6 +4,7 @@ import (
 	"bytes"
 	"context"
 	"path/filepath"
+	"strings"
 	"testing"
 
 	"github.com/ludo-technologies/pyscn/app"
@@ -145,6 +146,25 @@ func TestArchitecture_ViolationDetection(t *testing.T) {
 		}
 	}
 	assert.True(t, found, "should find a domain -> presentation layer violation")
+}
+
+// TestArchitecture_ViolationLocation verifies that a layer violation points at
+// the import that creates it: line 7 of domain/services/user_service.py.
+func TestArchitecture_ViolationLocation(t *testing.T) {
+	result := analyzeArchitecture(t, fastapiLayersDir)
+
+	var found bool
+	for _, v := range result.Violations {
+		if v.Type != domain.ViolationTypeLayer || !strings.HasPrefix(v.Target, "app.pages") {
+			continue
+		}
+		found = true
+		require.NotNil(t, v.Location, "violation %s -> %s should have a location", v.Module, v.Target)
+		assert.True(t, strings.HasSuffix(filepath.ToSlash(v.Location.FilePath), "app/domain/services/user_service.py"),
+			"unexpected file %s", v.Location.FilePath)
+		assert.Equal(t, 7, v.Location.StartLine)
+	}
+	assert.True(t, found, "should find a layer violation targeting app.pages")
 }
 
 // TestArchitecture_AllowedDepsNotFlagged verifies that dependencies permitted by

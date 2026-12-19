@@ -649,6 +649,8 @@ JSON 和 YAML 输出序列化 `domain/analyze.go` 中定义的 `AnalyzeResponse`
 
 `CircularDependency.Severity` 枚举值：`low`、`medium`、`high`、`critical`。
 
+`CircularDependency.dependencies` 的每个条目是循环中两个模块之间的一条 import。其 `location`（`file_path`、`start_line`、`end_line`）指向 `from` 中导入 `to` 的 import 语句。`longest_chains` 的条目没有 `location`。
+
 ### `coupling_analysis` 对象
 
 | 字段                        | 类型              | 说明                 |
@@ -684,6 +686,8 @@ JSON 和 YAML 输出序列化 `domain/analyze.go` 中定义的 `AnalyzeResponse`
 `ArchitectureViolation.Type` 枚举值：`layer`、`cycle`、`coupling`、`responsibility`、`cohesion`。
 
 `ArchitectureViolation.Severity` 枚举值：`info`、`warning`、`error`、`critical`。
+
+对于 `layer` 违规，`ArchitectureViolation.location` 指向 `module` 中导入 `target` 的 import 语句。
 
 ## `suggestions` 数组
 
