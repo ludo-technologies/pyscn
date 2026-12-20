@@ -308,17 +308,13 @@ const (
 // ============================================================================
 
 const (
-	// DefaultMaxMemoryMB is the maximum memory usage in megabytes for batch processing.
-	DefaultMaxMemoryMB = 100
+	// DefaultMaxGoroutines is the default number of workers for clone pair
+	// comparison. 0 uses every available CPU.
+	DefaultMaxGoroutines = 0
 
-	// DefaultBatchSize is the default batch size for processing files.
-	DefaultBatchSize = 100
-
-	// DefaultMaxGoroutines is the default number of concurrent goroutines.
-	DefaultMaxGoroutines = 4
-
-	// DefaultTimeoutSeconds is the default timeout in seconds for analysis operations.
-	DefaultTimeoutSeconds = 300
+	// DefaultTimeoutSeconds is the default time limit in seconds for clone
+	// analysis. 0 means no limit.
+	DefaultTimeoutSeconds = 0
 )
 
 // ============================================================================

@@ -190,8 +190,8 @@ func mergeClonesSection(defaults *PyscnConfig, clones *ClonesConfig) {
 	if len(clones.EnabledCloneTypes) > 0 {
 		defaults.Filtering.EnabledCloneTypes = clones.EnabledCloneTypes
 	}
-	if clones.MaxResults > 0 {
-		defaults.Filtering.MaxResults = clones.MaxResults
+	if clones.MaxResults != nil {
+		defaults.Filtering.MaxResults = *clones.MaxResults
 	}
 
 	// Grouping
@@ -226,15 +226,6 @@ func mergeClonesSection(defaults *PyscnConfig, clones *ClonesConfig) {
 	}
 
 	// Performance
-	if clones.MaxMemoryMB > 0 {
-		defaults.Performance.MaxMemoryMB = clones.MaxMemoryMB
-	}
-	if clones.BatchSize > 0 {
-		defaults.Performance.BatchSize = clones.BatchSize
-	}
-	if clones.EnableBatching != nil {
-		defaults.Performance.EnableBatching = clones.EnableBatching
-	}
 	if clones.MaxGoroutines > 0 {
 		defaults.Performance.MaxGoroutines = clones.MaxGoroutines
 	}

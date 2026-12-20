@@ -1088,8 +1088,18 @@ func formatDeadCodeDetailed(result *domain.DeadCodeResponse, maxResults int) map
 	}
 }
 
+// cloneTotals counts every reported pair and group, including any that the
+// config's max_results left out of the lists.
+func cloneTotals(result *domain.CloneResponse) (pairs, groups int) {
+	if result.Statistics != nil {
+		return result.Statistics.TotalClonePairs, result.Statistics.TotalCloneGroups
+	}
+	return len(result.ClonePairs), len(result.CloneGroups)
+}
+
 // formatClonesSummary formats clone detection results in compact summary mode
 func formatClonesSummary(result *domain.CloneResponse, maxResults int) map[string]interface{} {
+	totalPairs, totalGroups := cloneTotals(result)
 	issues := []string{}
 	filesWithClones := make(map[string]bool)
 
@@ -1114,8 +1124,8 @@ func formatClonesSummary(result *domain.CloneResponse, maxResults int) map[strin
 	return map[string]interface{}{
 		"issues": issues,
 		"summary": map[string]interface{}{
-			"total_clone_pairs":  len(result.ClonePairs),
-			"total_clone_groups": len(result.CloneGroups),
+			"total_clone_pairs":  totalPairs,
+			"total_clone_groups": totalGroups,
 			"files_with_clones":  len(filesWithClones),
 		},
 	}
@@ -1123,6 +1133,7 @@ func formatClonesSummary(result *domain.CloneResponse, maxResults int) map[strin
 
 // formatClonesDetailed formats clone detection results with structured details
 func formatClonesDetailed(result *domain.CloneResponse, maxResults int) map[string]interface{} {
+	totalPairs, totalGroups := cloneTotals(result)
 	type Issue struct {
 		File1      string  `json:"file1"`
 		Line1      int     `json:"line1"`
@@ -1159,8 +1170,8 @@ func formatClonesDetailed(result *domain.CloneResponse, maxResults int) map[stri
 	return map[string]interface{}{
 		"issues": issues,
 		"summary": map[string]interface{}{
-			"total_clone_pairs":  len(result.ClonePairs),
-			"total_clone_groups": len(result.CloneGroups),
+			"total_clone_pairs":  totalPairs,
+			"total_clone_groups": totalGroups,
 			"files_with_clones":  len(filesWithClones),
 		},
 	}

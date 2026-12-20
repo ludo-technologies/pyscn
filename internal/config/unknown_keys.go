@@ -120,6 +120,14 @@ func derefType(t reflect.Type) reflect.Type {
 	return t
 }
 
+// removedTomlKeys were written by older `pyscn init` templates but never
+// controlled anything. They get their own warning so users know to delete them.
+var removedTomlKeys = map[string]bool{
+	"clones.max_memory_mb":   true,
+	"clones.batch_size":      true,
+	"clones.enable_batching": true,
+}
+
 // warnUnknownTomlKeys reports unknown keys once per config file.
 func warnUnknownTomlKeys(filePath string, data []byte, dest interface{}, root ...string) {
 	unknown := UnknownTomlKeys(data, dest, root...)
@@ -129,7 +137,15 @@ func warnUnknownTomlKeys(filePath string, data []byte, dest interface{}, root ..
 	if _, loaded := warnedConfigFiles.LoadOrStore(filePath+"\x00"+strings.Join(unknown, ","), struct{}{}); loaded {
 		return
 	}
+	rootPrefix := ""
+	if len(root) > 0 {
+		rootPrefix = strings.Join(root, ".") + "."
+	}
 	for _, key := range unknown {
+		if removedTomlKeys[strings.TrimPrefix(key, rootPrefix)] {
+			fmt.Fprintf(configWarningWriter, "Warning: %s: configuration key %q has no effect and can be removed\n", filePath, key)
+			continue
+		}
 		fmt.Fprintf(configWarningWriter, "Warning: %s: unknown configuration key %q\n", filePath, key)
 	}
 }

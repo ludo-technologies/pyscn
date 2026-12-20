@@ -4,6 +4,7 @@ import (
 	"os"
 	"path/filepath"
 	"testing"
+	"time"
 
 	"github.com/ludo-technologies/pyscn/domain"
 	"github.com/stretchr/testify/assert"
@@ -97,4 +98,31 @@ skip_docstrings = false
 	require.NotNil(t, req)
 
 	assert.False(t, domain.BoolValue(req.SkipDocstrings, true))
+}
+
+func TestCloneConfigurationLoader_LoadCloneConfig_HonorsLimitsAndPerformance(t *testing.T) {
+	loader := NewCloneConfigurationLoader()
+	configPath := filepath.Join(t.TempDir(), ".pyscn.toml")
+	configContent := `[clones]
+max_results = 0
+max_goroutines = 3
+timeout_seconds = 7
+`
+	require.NoError(t, os.WriteFile(configPath, []byte(configContent), 0644))
+
+	req, err := loader.LoadCloneConfig(configPath)
+	require.NoError(t, err)
+	require.NotNil(t, req)
+
+	assert.Equal(t, 0, req.MaxResults, "an explicit 0 means no limit, not the default")
+	assert.Equal(t, 3, req.MaxGoroutines)
+	assert.Equal(t, 7*time.Second, req.Timeout)
+}
+
+func TestCloneConfigurationLoader_GetDefaultCloneConfig_KeepsAllCPUsAndNoTimeLimit(t *testing.T) {
+	req := NewCloneConfigurationLoader().GetDefaultCloneConfig(t.TempDir())
+
+	assert.Equal(t, 10000, req.MaxResults)
+	assert.Equal(t, 0, req.MaxGoroutines, "0 compares pairs on every CPU")
+	assert.Equal(t, time.Duration(0), req.Timeout, "0 sets no time limit")
 }

@@ -98,18 +98,12 @@ func TestDefaultValueConsistency(t *testing.T) {
 		}
 	})
 
-	t.Run("Performance defaults are positive", func(t *testing.T) {
-		if DefaultMaxMemoryMB <= 0 {
-			t.Errorf("MaxMemoryMB (%d) should be > 0", DefaultMaxMemoryMB)
+	t.Run("Performance defaults are not negative", func(t *testing.T) {
+		if DefaultMaxGoroutines < 0 {
+			t.Errorf("MaxGoroutines (%d) should be >= 0", DefaultMaxGoroutines)
 		}
-		if DefaultBatchSize <= 0 {
-			t.Errorf("BatchSize (%d) should be > 0", DefaultBatchSize)
-		}
-		if DefaultMaxGoroutines <= 0 {
-			t.Errorf("MaxGoroutines (%d) should be > 0", DefaultMaxGoroutines)
-		}
-		if DefaultTimeoutSeconds <= 0 {
-			t.Errorf("TimeoutSeconds (%d) should be > 0", DefaultTimeoutSeconds)
+		if DefaultTimeoutSeconds < 0 {
+			t.Errorf("TimeoutSeconds (%d) should be >= 0", DefaultTimeoutSeconds)
 		}
 	})
 

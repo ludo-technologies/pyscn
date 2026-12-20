@@ -51,8 +51,6 @@ type DefaultConfigValues struct {
 	LSHHashes              int
 
 	// Performance
-	MaxMemoryMB    int
-	BatchSize      int
 	MaxGoroutines  int
 	TimeoutSeconds int
 
@@ -98,8 +96,6 @@ func newDefaultConfigValues() DefaultConfigValues {
 		LSHHashes:              domain.DefaultLSHHashes,
 
 		// Performance
-		MaxMemoryMB:    domain.DefaultMaxMemoryMB,
-		BatchSize:      domain.DefaultBatchSize,
 		MaxGoroutines:  domain.DefaultMaxGoroutines,
 		TimeoutSeconds: domain.DefaultTimeoutSeconds,
 

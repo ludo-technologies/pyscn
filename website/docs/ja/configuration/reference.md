@@ -111,11 +111,8 @@
 
 | キー               | 型 | デフォルト | 説明 |
 | ----------------- | ---- | ------- | --- |
-| `max_memory_mb`   | int  | `100`   | メモリ上限（MB）。`0` = 制限なし。 |
-| `batch_size`      | int  | `100`   | バッチあたりのファイル数。 |
-| `enable_batching` | bool | `true`  | バッチ処理を行います。 |
-| `max_goroutines`  | int  | `4`     | 並行ワーカー数。 |
-| `timeout_seconds` | int  | `300`   | 分析ごとのタイムアウト。 |
+| `max_goroutines`  | int  | `0`     | ペア比較のワーカー数。`0` = すべての CPU。 |
+| `timeout_seconds` | int  | `0`     | クローン分析の制限時間（秒）。`0` = 制限なし。 |
 
 ### 出力フィルタリング
 
@@ -123,7 +120,7 @@
 | --------------- | ----- | --------------- | --- |
 | `min_similarity`| float | `0.0`           | この値未満のペアを除外します。 |
 | `max_similarity`| float | `1.0`           | この値を超えるペアを除外します。 |
-| `max_results`   | int   | `10000`         | レポートする最大ペア数。`0` = 制限なし。 |
+| `max_results`   | int   | `10000`         | 一覧に出す最大ペア数とグループ数。合計はすべてを数えます。`0` = 制限なし。 |
 | `show_details`  | bool  | `false`         | 詳細出力。 |
 | `show_content`  | bool  | `false`         | レポートにソースを含めます。 |
 | `sort_by`       | string| `"similarity"`  | `similarity`, `size`, `location`, `type` のいずれか。 |

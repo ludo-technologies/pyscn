@@ -108,3 +108,23 @@ func TestLoadFromPyscnToml_WarnsOnUnknownKeys(t *testing.T) {
 		t.Errorf("warning output = %q", got)
 	}
 }
+
+func TestWarnUnknownTomlKeys_RemovedClonesKeysSayTheyCanBeRemoved(t *testing.T) {
+	var buf bytes.Buffer
+	original := configWarningWriter
+	configWarningWriter = &buf
+	defer func() { configWarningWriter = original }()
+
+	pyscnToml := filepath.Join(t.TempDir(), pyscnTomlFileName)
+	warnUnknownTomlKeys(pyscnToml, []byte("[clones]\nbatch_size = 100\nmax_goroutines = 2\n"), PyscnTomlConfig{})
+
+	pyproject := filepath.Join(t.TempDir(), "pyproject.toml")
+	warnUnknownTomlKeys(pyproject, []byte("[tool.pyscn.clones]\nmax_memory_mb = 100\nenable_batching = true\n"), PyprojectPyscnSection{}, "tool", "pyscn")
+
+	want := "Warning: " + pyscnToml + ": configuration key \"clones.batch_size\" has no effect and can be removed\n" +
+		"Warning: " + pyproject + ": configuration key \"tool.pyscn.clones.enable_batching\" has no effect and can be removed\n" +
+		"Warning: " + pyproject + ": configuration key \"tool.pyscn.clones.max_memory_mb\" has no effect and can be removed\n"
+	if got := buf.String(); got != want {
+		t.Errorf("warning output = %q, want %q", got, want)
+	}
+}

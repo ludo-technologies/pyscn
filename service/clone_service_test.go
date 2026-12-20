@@ -2,8 +2,10 @@ package service
 
 import (
 	"context"
+	"fmt"
 	"os"
 	"path/filepath"
+	"strings"
 	"testing"
 	"time"
 
@@ -538,6 +540,7 @@ func TestCloneService_CreateDetectorConfig(t *testing.T) {
 	req.MinNodes = 20
 	req.MaxEditDistance = 15.0
 	req.IgnoreIdentifiers = domain.BoolPtr(false)
+	req.MaxGoroutines = 3
 
 	config := service.createDetectorConfig(req)
 
@@ -554,6 +557,56 @@ func TestCloneService_CreateDetectorConfig(t *testing.T) {
 	assert.Equal(t, "python", config.CostModelType)
 	assert.Equal(t, 10000, config.MaxClonePairs)
 	assert.Equal(t, 50, config.BatchSizeThreshold)
+	assert.Equal(t, 3, config.MaxGoroutines)
+}
+
+func TestCloneService_MaxResultsShortensListsButNotTotals(t *testing.T) {
+	ctx := context.Background()
+	// Two families of three copies each: six pairs in two groups.
+	var source strings.Builder
+	for i := 0; i < 3; i++ {
+		fmt.Fprintf(&source, "def total_%d(items):\n    result = 0\n    for item in items:\n        if item > 0:\n            result += item * 2\n        else:\n            result -= item\n    return result\n\n\n", i)
+		fmt.Fprintf(&source, "def label_%d(name, count):\n    text = name.strip()\n    while count > 0:\n        text = text + \"!\"\n        count = count - 1\n    print(text)\n    return text.upper()\n\n\n", i)
+	}
+	path := filepath.Join(t.TempDir(), "copies.py")
+	require.NoError(t, os.WriteFile(path, []byte(source.String()), 0o644))
+	paths := []string{path}
+
+	full, err := NewCloneService().DetectClonesInFiles(ctx, paths, newDefaultCloneRequest(paths...))
+	require.NoError(t, err)
+	require.Greater(t, len(full.ClonePairs), 1, "the fixture needs more than one pair")
+	require.Greater(t, len(full.CloneGroups), 1, "the fixture needs more than one group")
+
+	req := newDefaultCloneRequest(paths...)
+	req.MaxResults = 1
+	limited, err := NewCloneService().DetectClonesInFiles(ctx, paths, req)
+	require.NoError(t, err)
+
+	require.Len(t, limited.ClonePairs, 1)
+	assert.Equal(t, full.ClonePairs[0].Similarity, limited.ClonePairs[0].Similarity)
+	assert.LessOrEqual(t, len(limited.CloneGroups), 1)
+	assert.Less(t, len(limited.Clones), len(full.Clones))
+	assert.Equal(t, full.Statistics.TotalClonePairs, limited.Statistics.TotalClonePairs)
+	assert.Equal(t, full.Statistics.TotalCloneGroups, limited.Statistics.TotalCloneGroups)
+}
+
+func TestCloneService_DetectionCutShortIsAnError(t *testing.T) {
+	service := NewCloneService()
+	req := newDefaultCloneRequest("../testdata/python/simple/functions.py", "../testdata/python/simple/control_flow.py")
+	detectorConfig := service.createDetectorConfig(req)
+	detector := analyzer.NewCloneDetector(detectorConfig)
+	extraction, err := service.extractFragmentsFromFiles(context.Background(), req.Paths, detector)
+	require.NoError(t, err)
+	require.NotEmpty(t, extraction.fragments)
+
+	// Fragments are extracted, then the deadline passes during detection.
+	ctx, cancel := context.WithCancel(context.Background())
+	cancel()
+	response, err := service.buildCloneResponse(ctx, time.Now(), detectorConfig, detector, extraction, req)
+
+	require.Error(t, err)
+	assert.Contains(t, err.Error(), "cancelled")
+	assert.Nil(t, response)
 }
 
 func TestCloneService_ConvertCloneType(t *testing.T) {

@@ -136,13 +136,6 @@ lsh_bands = 32
 lsh_rows = 4
 lsh_hashes = 128
 
-# Performance settings
-max_memory_mb = 100
-batch_size = 100
-enable_batching = true
-max_goroutines = 4
-timeout_seconds = 300
-
 [tool.uv]
 # Restrict the dev/build toolchain lock (uv.lock) to Python >= 3.10.
 # pyscn ships as a Go binary with zero Python runtime dependencies, so the

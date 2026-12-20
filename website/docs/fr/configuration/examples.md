@@ -81,8 +81,6 @@ Optimisez pour le débit. LSH s'active automatiquement, mais poussez le parallé
 [clones]
 lsh_enabled = true
 max_goroutines = 16
-max_memory_mb = 2048
-batch_size = 500
 timeout_seconds = 600
 min_lines = 15           # candidats moins nombreux et plus significatifs
 

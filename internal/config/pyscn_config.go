@@ -258,15 +258,10 @@ type CloneOutputConfig struct {
 
 // PerformanceConfig holds performance-related settings
 type PerformanceConfig struct {
-	// Memory management
-	MaxMemoryMB    int   `mapstructure:"max_memory_mb" yaml:"max_memory_mb" json:"max_memory_mb"`
-	BatchSize      int   `mapstructure:"batch_size" yaml:"batch_size" json:"batch_size"`
-	EnableBatching *bool `mapstructure:"enable_batching" yaml:"enable_batching" json:"enable_batching"`
-
-	// Parallelization
+	// Workers for clone pair comparison (0 = all CPUs)
 	MaxGoroutines int `mapstructure:"max_goroutines" yaml:"max_goroutines" json:"max_goroutines"`
 
-	// Early termination
+	// Time limit for clone analysis in seconds (0 = no limit)
 	TimeoutSeconds int `mapstructure:"timeout_seconds" yaml:"timeout_seconds" json:"timeout_seconds"`
 }
 
@@ -341,9 +336,6 @@ func DefaultPyscnConfig() *PyscnConfig {
 			GroupClones: domain.BoolPtr(true),
 		},
 		Performance: PerformanceConfig{
-			MaxMemoryMB:    domain.DefaultMaxMemoryMB,
-			BatchSize:      domain.DefaultBatchSize,
-			EnableBatching: domain.BoolPtr(true),
 			MaxGoroutines:  domain.DefaultMaxGoroutines,
 			TimeoutSeconds: domain.DefaultTimeoutSeconds,
 		},
@@ -728,17 +720,11 @@ func (o *CloneOutputConfig) Validate() error {
 
 // Validate validates the performance configuration
 func (p *PerformanceConfig) Validate() error {
-	if p.MaxMemoryMB <= 0 {
-		return fmt.Errorf("max_memory_mb must be > 0, got %d", p.MaxMemoryMB)
+	if p.MaxGoroutines < 0 {
+		return fmt.Errorf("max_goroutines must be >= 0, got %d", p.MaxGoroutines)
 	}
-	if p.BatchSize <= 0 {
-		return fmt.Errorf("batch_size must be > 0, got %d", p.BatchSize)
-	}
-	if p.MaxGoroutines <= 0 {
-		return fmt.Errorf("max_goroutines must be > 0, got %d", p.MaxGoroutines)
-	}
-	if p.TimeoutSeconds <= 0 {
-		return fmt.Errorf("timeout_seconds must be > 0, got %d", p.TimeoutSeconds)
+	if p.TimeoutSeconds < 0 {
+		return fmt.Errorf("timeout_seconds must be >= 0, got %d", p.TimeoutSeconds)
 	}
 
 	return nil

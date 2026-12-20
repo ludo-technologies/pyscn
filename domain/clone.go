@@ -194,12 +194,14 @@ type CloneRequest struct {
 	MinSimilarity float64     `json:"min_similarity"`
 	MaxSimilarity float64     `json:"max_similarity"`
 	CloneTypes    []CloneType `json:"clone_types"`
+	MaxResults    int         `json:"max_results"` // Maximum pairs and groups to list (0 = no limit)
 
 	// Configuration file
 	ConfigPath string `json:"config_path"`
 
 	// Performance configuration
-	Timeout time.Duration `json:"timeout"` // Maximum time for clone analysis (0 = no timeout)
+	Timeout       time.Duration `json:"timeout"`        // Maximum time for clone analysis (0 = no timeout)
+	MaxGoroutines int           `json:"max_goroutines"` // Workers for pair comparison (0 = all CPUs)
 
 	// LSH acceleration (opt-in)
 	LSHEnabled             string  `json:"lsh_enabled"`        // "auto", "true", "false"
@@ -335,6 +337,14 @@ func (req *CloneRequest) Validate() error {
 
 	if req.Type3Threshold <= req.Type4Threshold {
 		return NewValidationError("type3_threshold should be > type4_threshold")
+	}
+
+	if req.MaxResults < 0 {
+		return NewValidationError("max_results must be >= 0")
+	}
+
+	if req.MaxGoroutines < 0 {
+		return NewValidationError("max_goroutines must be >= 0")
 	}
 
 	if req.GroupMode != "" && !IsValidCloneGroupMode(req.GroupMode) {

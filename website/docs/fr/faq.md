@@ -67,7 +67,6 @@ L'ouverture automatique est supprimée lorsque stdin n'est pas un TTY, en SSH, o
 - `--skip-clones` (les clones sont l'analyseur le plus lent)
 - Restreignez le périmètre : `pyscn analyze src/`
 - Augmentez `min_lines` / `min_nodes` sous `[clones]`
-- Augmentez `max_goroutines` sous `[clones]`
 
 ### J'obtiens des erreurs d'analyse syntaxique sur du code Python valide.
 

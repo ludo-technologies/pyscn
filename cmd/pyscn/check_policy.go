@@ -173,6 +173,10 @@ func (c *CheckCommand) countCloneIssues(cmd *cobra.Command, response *domain.Clo
 				pair.Similarity*100)
 		}
 	}
+	// max_results can shorten the list, so count from the statistics.
+	if response.Statistics != nil {
+		return response.Statistics.TotalClonePairs
+	}
 	return len(response.ClonePairs)
 }
 
