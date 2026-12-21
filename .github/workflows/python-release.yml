@@ -105,11 +105,11 @@ jobs:
         echo "=== Validating RECORD files ==="
         for whl in dist/*.whl; do
           echo "Checking wheel: $whl"
-          rec=$(unzip -Z1 "$whl" | grep -E '\.dist-info/RECORD$')
+          rec=$(python -c 'import sys, zipfile; print("\n".join(zipfile.ZipFile(sys.argv[1]).namelist()))' "$whl" | tr -d '\r' | grep -E '\.dist-info/RECORD$')
           echo "  RECORD path: $rec"
           
           # Extract and validate CSV format
-          unzip -p "$whl" "$rec" | awk -F, '
+          python -c 'import sys, zipfile; sys.stdout.write(zipfile.ZipFile(sys.argv[1]).read(sys.argv[2]).decode())' "$whl" "$rec" | awk -F, '
             NF != 3 && $0 !~ /\.dist-info\/RECORD,,/ {
               print "❌ Invalid RECORD line: " $0
               print "   Expected 3 CSV fields, got " NF
