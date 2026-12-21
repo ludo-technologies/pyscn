@@ -234,11 +234,13 @@ func (g *DependencyGraph) AddDependency(from, to string, edgeType DependencyEdge
 	if fromNode.Dependencies[to] {
 		// A pair is only treated as lazy when EVERY import forming it is lazy.
 		// If a module-level (non-lazy) import to the same target arrives later,
-		// promote the existing edge to a real load-time dependency.
+		// promote the existing edge to a real load-time dependency and keep that
+		// import as the one the edge reports.
 		if !isLazy && fromNode.LazyDependencies[to] {
 			delete(fromNode.LazyDependencies, to)
 			if edge := g.findEdge(from, to); edge != nil {
 				edge.IsLazy = false
+				edge.ImportInfo = importInfo
 			}
 			g.topologyRevision++
 		}

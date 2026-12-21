@@ -649,6 +649,8 @@ JSON および YAML 出力は、`domain/analyze.go` で定義された `AnalyzeR
 
 `CircularDependency.Severity` 列挙: `low`、`medium`、`high`、`critical`。
 
+`CircularDependency.dependencies` の各エントリは、循環内の 2 つのモジュール間の 1 つの import です。その `location`（`file_path`、`start_line`、`end_line`）は、`from` の中で `to` を import している import 文を指します。`longest_chains` のエントリには `location` はありません。
+
 ### `coupling_analysis` オブジェクト
 
 | フィールド                     | 型               | 説明                           |
@@ -684,6 +686,8 @@ JSON および YAML 出力は、`domain/analyze.go` で定義された `AnalyzeR
 `ArchitectureViolation.Type` 列挙: `layer`、`cycle`、`coupling`、`responsibility`、`cohesion`。
 
 `ArchitectureViolation.Severity` 列挙: `info`、`warning`、`error`、`critical`。
+
+`layer` 違反では、`ArchitectureViolation.location` は `module` の中で `target` を import している import 文を指します。
 
 ## `suggestions` 配列
 

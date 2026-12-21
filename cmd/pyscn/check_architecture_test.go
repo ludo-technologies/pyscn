@@ -31,7 +31,7 @@ func writeLayeredProject(t *testing.T, config string) string {
 	files := map[string]string{
 		"app/__init__.py":        "",
 		"app/domain/__init__.py": "",
-		"app/domain/order.py":    "from app.api.server import serve\n",
+		"app/domain/order.py":    "\"\"\"Orders.\"\"\"\n\nfrom app.api.server import serve\n",
 		"app/api/__init__.py":    "",
 		"app/api/server.py":      "def serve():\n    return 1\n",
 	}
@@ -94,7 +94,7 @@ func TestCheckFailsOnLayerViolation(t *testing.T) {
 			if got := exitCodeFor(err); got != exitCodeQualityIssues {
 				t.Fatalf("expected quality exit code %d, got %d: %s", exitCodeQualityIssues, got, stderr)
 			}
-			want := filepath.Join("app", "domain", "order.py") + ":1:1: layer violation: app.domain.order -> app.api.server"
+			want := filepath.Join("app", "domain", "order.py") + ":3:1: layer violation: app.domain.order -> app.api.server"
 			if !strings.Contains(stderr, want) {
 				t.Fatalf("expected %q in output, got: %s", want, stderr)
 			}

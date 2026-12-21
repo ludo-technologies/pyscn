@@ -747,6 +747,8 @@ Mirrors `domain.SystemAnalysisResponse`.
 
 `CircularDependency.Severity` enumeration: `low`, `medium`, `high`, `critical`.
 
+Each entry of `CircularDependency.dependencies` is one import between two modules of the cycle. Its `location` (`file_path`, `start_line`, `end_line`) is the import statement in `from` that imports `to`. Entries of `longest_chains` have no `location`.
+
 ### `coupling_analysis` object
 
 | Field                     | Type            | Description                                     |
@@ -782,6 +784,8 @@ Mirrors `domain.SystemAnalysisResponse`.
 `ArchitectureViolation.Type` enumeration: `layer`, `cycle`, `coupling`, `responsibility`, `cohesion`.
 
 `ArchitectureViolation.Severity` enumeration: `info`, `warning`, `error`, `critical`.
+
+For `layer` violations, `ArchitectureViolation.location` is the import statement in `module` that imports `target`.
 
 ## `suggestions` array
 

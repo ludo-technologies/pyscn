@@ -185,10 +185,11 @@ type CircularDependency struct {
 
 // DependencyPath represents a path of dependencies
 type DependencyPath struct {
-	From   string   `json:"from" yaml:"from"`     // Starting module
-	To     string   `json:"to" yaml:"to"`         // Ending module
-	Path   []string `json:"path" yaml:"path"`     // Complete path
-	Length int      `json:"length" yaml:"length"` // Path length
+	From     string          `json:"from" yaml:"from"`                             // Starting module
+	To       string          `json:"to" yaml:"to"`                                 // Ending module
+	Path     []string        `json:"path" yaml:"path"`                             // Complete path
+	Length   int             `json:"length" yaml:"length"`                         // Path length
+	Location *SourceLocation `json:"location,omitempty" yaml:"location,omitempty"` // Import in From that imports To
 }
 
 // CycleSeverity represents severity of circular dependencies

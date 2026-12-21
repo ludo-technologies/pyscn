@@ -191,11 +191,30 @@ func (c *CheckCommand) countCircularDependencyIssues(cmd *cobra.Command, respons
 			continue
 		}
 		if !c.quiet {
-			fmt.Fprintf(cmd.ErrOrStderr(), "%s:1:1: circular dependency detected: %s\n",
-				moduleFilePath(result, cycle.Modules[0]), strings.Join(cycle.Modules, " -> "))
+			fmt.Fprintf(cmd.ErrOrStderr(), "%s:%d:1: circular dependency detected: %s\n",
+				moduleFilePath(result, cycle.Modules[0]), cycleImportLine(cycle, cycle.Modules[0]),
+				strings.Join(cycle.Modules, " -> "))
 		}
 	}
 	return cycles.TotalCycles
+}
+
+// cycleImportLine returns the first line in module that imports another module
+// of the cycle, or 1 when the cycle has no import location for module.
+func cycleImportLine(cycle domain.CircularDependency, module string) int {
+	line := 0
+	for _, dep := range cycle.Dependencies {
+		if dep.From != module || dep.Location == nil {
+			continue
+		}
+		if line == 0 || dep.Location.StartLine < line {
+			line = dep.Location.StartLine
+		}
+	}
+	if line == 0 {
+		return 1
+	}
+	return line
 }
 
 // moduleFilePath returns the file of a module, or the module name when the
@@ -229,8 +248,13 @@ func (c *CheckCommand) countArchitectureIssues(cmd *cobra.Command, response *dom
 		}
 		issueCount++
 		if !c.quiet {
-			fmt.Fprintf(cmd.ErrOrStderr(), "%s:1:1: %s violation: %s\n",
-				moduleFilePath(response.DependencyAnalysis, violation.Module), violation.Type, architectureViolationDetail(violation))
+			filePath := moduleFilePath(response.DependencyAnalysis, violation.Module)
+			line := 1
+			if violation.Location != nil && violation.Location.FilePath != "" {
+				filePath, line = violation.Location.FilePath, violation.Location.StartLine
+			}
+			fmt.Fprintf(cmd.ErrOrStderr(), "%s:%d:1: %s violation: %s\n",
+				filePath, line, violation.Type, architectureViolationDetail(violation))
 		}
 	}
 	return issueCount
