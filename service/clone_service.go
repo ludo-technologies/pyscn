@@ -230,6 +230,10 @@ func (s *CloneService) buildCloneResponse(
 
 	// Detect clones (detector will automatically use LSH or standard algorithm based on UseLSH setting)
 	detectionResult := detector.DetectClonesWithLSH(ctx, allFragments)
+	// The detector stops early when ctx ends, so its pairs would be incomplete.
+	if err := ctx.Err(); err != nil {
+		return nil, fmt.Errorf("clone analysis cancelled: %w", err)
+	}
 
 	measureCloneComplexity(detectionResult)
 
@@ -255,6 +259,9 @@ func (s *CloneService) buildCloneResponse(
 	s.sortResults(domainClones, domainClonePairs, domainCloneGroups, req)
 
 	statistics := s.buildCloneStatistics(detectionResult, domainClonePairs, domainCloneGroups, scoredClonePairs, scoredCloneGroups, extraction.filesAnalyzed, extraction.linesAnalyzed, extraction.nodesAnalyzed)
+
+	// max_results only shortens the lists; the statistics above count everything.
+	domainClones, domainClonePairs, domainCloneGroups = limitListedClones(req.MaxResults, domainClones, domainClonePairs, domainCloneGroups)
 
 	duration := time.Since(startTime).Milliseconds()
 	// s.progress.Complete(fmt.Sprintf("Clone detection completed in %dms. Found %d clone pairs in %d groups.",
@@ -360,6 +367,7 @@ func (s *CloneService) createDetectorConfig(req *domain.CloneRequest) *analyzer.
 		CostModelType:       "python", // Default to Python cost model
 		MaxClonePairs:       10000,    // Default max pairs
 		BatchSizeThreshold:  50,       // Default batch size threshold
+		MaxGoroutines:       req.MaxGoroutines,
 
 		// Advanced analysis
 		EnableDFAAnalysis: req.EnableDFA,
@@ -497,6 +505,26 @@ func (s *CloneService) convertClonePairsToDomain(
 // with the clone pairs/groups returned to users. Raw extracted fragments remain
 // available via statistics.total_fragments; clones[] should contain only
 // fragments that actually participate in a detected clone result.
+// limitListedClones keeps the first maxResults pairs and groups of the sorted
+// lists and the clones they still reference. maxResults <= 0 keeps everything.
+func limitListedClones(
+	maxResults int,
+	clones []*domain.Clone,
+	pairs []*domain.ClonePair,
+	groups []*domain.CloneGroup,
+) ([]*domain.Clone, []*domain.ClonePair, []*domain.CloneGroup) {
+	if maxResults <= 0 || (len(pairs) <= maxResults && len(groups) <= maxResults) {
+		return clones, pairs, groups
+	}
+	if len(pairs) > maxResults {
+		pairs = pairs[:maxResults]
+	}
+	if len(groups) > maxResults {
+		groups = groups[:maxResults]
+	}
+	return filterClonesToReferencedFragments(clones, pairs, groups), pairs, groups
+}
+
 func filterClonesToReferencedFragments(
 	clones []*domain.Clone,
 	pairs []*domain.ClonePair,

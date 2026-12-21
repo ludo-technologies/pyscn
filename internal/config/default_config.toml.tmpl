@@ -70,7 +70,7 @@ enable_dfa = true                # Enable Data Flow Analysis for enhanced Type-4
 min_similarity = 0.0             # Minimum similarity to report
 max_similarity = 1.0             # Maximum similarity to report
 # enabled_clone_types = ["type1", "type2", "type4"]  # Default: uses domain.DefaultEnabledCloneTypes
-max_results = 10000              # Maximum results (0 = no limit)
+max_results = 10000              # Maximum pairs and groups to list (0 = no limit)
 
 # Grouping settings
 grouping_mode = "{{ .GroupingMode }}"  # Grouping mode: connected, star, complete_linkage, k_core, centroid
@@ -86,11 +86,8 @@ lsh_rows = {{ .LSHRows }}                     # Number of rows per band
 lsh_hashes = {{ .LSHHashes }}                 # Number of hash functions
 
 # Performance settings
-max_memory_mb = {{ .MaxMemoryMB }}              # Memory limit in MB (0 = no limit)
-batch_size = {{ .BatchSize }}                 # Batch size for processing
-enable_batching = true           # Enable batching for large projects
-max_goroutines = {{ .MaxGoroutines }}               # Maximum concurrent goroutines
-timeout_seconds = {{ .TimeoutSeconds }}            # Timeout for clone analysis
+max_goroutines = {{ .MaxGoroutines }}               # Workers for pair comparison (0 = all CPUs)
+timeout_seconds = {{ .TimeoutSeconds }}              # Time limit for clone analysis in seconds (0 = no limit)
 
 # Output settings
 show_details = false             # Show detailed clone information
@@ -202,7 +199,6 @@ allow = ["infrastructure", "domain", "application"]
 # # Performance optimized for large codebases
 # [clones]
 # max_goroutines = 8
-# max_memory_mb = 1024
 # min_lines = 10
 # min_nodes = 20
 # lsh_enabled = true

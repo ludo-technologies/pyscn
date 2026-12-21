@@ -67,7 +67,6 @@ Auto-open is suppressed when stdin is not a TTY, over SSH, or `CI` is set. The r
 - `--skip-clones` (clones are the slowest analyzer)
 - Narrow scope: `pyscn analyze src/`
 - Raise `min_lines` / `min_nodes` under `[clones]`
-- Increase `max_goroutines` under `[clones]`
 
 ### I get parse errors on valid Python code.
 

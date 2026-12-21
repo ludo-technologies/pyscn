@@ -3,6 +3,7 @@ package service
 import (
 	"fmt"
 	"os"
+	"time"
 
 	"github.com/ludo-technologies/pyscn/domain"
 	"github.com/ludo-technologies/pyscn/internal/config"
@@ -112,6 +113,8 @@ func (c *CloneConfigurationLoader) MergeConfig(base *domain.CloneRequest, overri
 	merged.GroupThreshold = config.Merge(merged.GroupThreshold, override.GroupThreshold)
 	merged.KCoreK = config.Merge(merged.KCoreK, override.KCoreK)
 	merged.Timeout = config.Merge(merged.Timeout, override.Timeout)
+	merged.MaxGoroutines = config.Merge(merged.MaxGoroutines, override.MaxGoroutines)
+	merged.MaxResults = config.Merge(merged.MaxResults, override.MaxResults)
 	merged.LSHAutoThreshold = config.Merge(merged.LSHAutoThreshold, override.LSHAutoThreshold)
 	merged.LSHSimilarityThreshold = config.Merge(merged.LSHSimilarityThreshold, override.LSHSimilarityThreshold)
 	merged.LSHBands = config.Merge(merged.LSHBands, override.LSHBands)
@@ -184,6 +187,7 @@ func (c *CloneConfigurationLoader) cloneConfigToCloneRequest(cloneCfg *config.Py
 		KCoreK:              cloneCfg.Grouping.KCoreK,
 		MinSimilarity:       cloneCfg.Filtering.MinSimilarity,
 		MaxSimilarity:       cloneCfg.Filtering.MaxSimilarity,
+		MaxResults:          cloneCfg.Filtering.MaxResults,
 		CloneTypes:          cloneTypes,
 		OutputFormat:        domain.OutputFormatText, // Default, overridden by CLI
 		Recursive:           domain.BoolPtr(domain.BoolValue(cloneCfg.Input.Recursive, true)),
@@ -198,6 +202,9 @@ func (c *CloneConfigurationLoader) cloneConfigToCloneRequest(cloneCfg *config.Py
 		LSHBands:               cloneCfg.LSH.Bands,
 		LSHRows:                cloneCfg.LSH.Rows,
 		LSHHashes:              cloneCfg.LSH.Hashes,
+		// Performance settings
+		MaxGoroutines: cloneCfg.Performance.MaxGoroutines,
+		Timeout:       time.Duration(cloneCfg.Performance.TimeoutSeconds) * time.Second,
 	}
 }
 

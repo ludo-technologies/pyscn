@@ -111,11 +111,8 @@ Détection de clones (l'analyseur le plus configurable).
 
 | Clé               | Type | Défaut | Description |
 | ----------------- | ---- | ------- | --- |
-| `max_memory_mb`   | int  | `100`   | Plafond mémoire (Mo). `0` = pas de limite. |
-| `batch_size`      | int  | `100`   | Fichiers par lot. |
-| `enable_batching` | bool | `true`  | Traitement par lots. |
-| `max_goroutines`  | int  | `4`     | Workers concurrents. |
-| `timeout_seconds` | int  | `300`   | Délai par analyse. |
+| `max_goroutines`  | int  | `0`     | Workers pour la comparaison des paires. `0` = tous les CPU. |
+| `timeout_seconds` | int  | `0`     | Durée maximale de l'analyse des clones, en secondes. `0` = pas de limite. |
 
 ### Filtrage de la sortie
 
@@ -123,7 +120,7 @@ Détection de clones (l'analyseur le plus configurable).
 | --------------- | ----- | --------------- | --- |
 | `min_similarity`| float | `0.0`           | Filtre les paires en dessous. |
 | `max_similarity`| float | `1.0`           | Filtre les paires au-dessus. |
-| `max_results`   | int   | `10000`         | Nombre maximal de paires à rapporter. `0` = pas de limite. |
+| `max_results`   | int   | `10000`         | Nombre maximal de paires et de groupes listés. Les totaux les comptent tous. `0` = pas de limite. |
 | `show_details`  | bool  | `false`         | Sortie verbeuse. |
 | `show_content`  | bool  | `false`         | Inclut le code source dans le rapport. |
 | `sort_by`       | string| `"similarity"`  | `similarity`, `size`, `location`, `type`. |

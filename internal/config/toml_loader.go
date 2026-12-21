@@ -241,7 +241,7 @@ type ClonesConfig struct {
 	MinSimilarity     float64  `toml:"min_similarity"`
 	MaxSimilarity     float64  `toml:"max_similarity"`
 	EnabledCloneTypes []string `toml:"enabled_clone_types"`
-	MaxResults        int      `toml:"max_results"`
+	MaxResults        *int     `toml:"max_results"` // pointer so an explicit 0 means no limit
 
 	// Grouping
 	GroupingMode      string  `toml:"grouping_mode"`
@@ -257,11 +257,8 @@ type ClonesConfig struct {
 	LSHHashes              int      `toml:"lsh_hashes"`
 
 	// Performance
-	MaxMemoryMB    int   `toml:"max_memory_mb"`
-	BatchSize      int   `toml:"batch_size"`
-	EnableBatching *bool `toml:"enable_batching"` // pointer to detect unset
-	MaxGoroutines  int   `toml:"max_goroutines"`
-	TimeoutSeconds int   `toml:"timeout_seconds"`
+	MaxGoroutines  int `toml:"max_goroutines"`
+	TimeoutSeconds int `toml:"timeout_seconds"`
 
 	// Input
 	Paths           []string `toml:"paths"`

@@ -81,8 +81,6 @@ Optimize for throughput. LSH auto-enables, but crank up parallelism.
 [clones]
 lsh_enabled = true
 max_goroutines = 16
-max_memory_mb = 2048
-batch_size = 500
 timeout_seconds = 600
 min_lines = 15           # fewer, more meaningful candidates
 

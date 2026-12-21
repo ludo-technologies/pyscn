@@ -2,6 +2,7 @@ package config
 
 import (
 	"io"
+	"time"
 
 	"github.com/ludo-technologies/pyscn/domain"
 )
@@ -86,7 +87,12 @@ func (c *PyscnConfig) ToCloneRequest(outputWriter io.Writer) *domain.CloneReques
 		// Filtering
 		MinSimilarity: c.Filtering.MinSimilarity,
 		MaxSimilarity: c.Filtering.MaxSimilarity,
+		MaxResults:    c.Filtering.MaxResults,
 		CloneTypes:    cloneTypes,
+
+		// Performance
+		MaxGoroutines: c.Performance.MaxGoroutines,
+		Timeout:       time.Duration(c.Performance.TimeoutSeconds) * time.Second,
 	}
 }
 
@@ -147,6 +153,11 @@ func FromCloneRequest(request *domain.CloneRequest) *PyscnConfig {
 	// Filtering
 	config.Filtering.MinSimilarity = request.MinSimilarity
 	config.Filtering.MaxSimilarity = request.MaxSimilarity
+	config.Filtering.MaxResults = request.MaxResults
+
+	// Performance
+	config.Performance.MaxGoroutines = request.MaxGoroutines
+	config.Performance.TimeoutSeconds = int(request.Timeout / time.Second)
 
 	// Convert clone types to strings
 	config.Filtering.EnabledCloneTypes = make([]string, 0, len(request.CloneTypes))

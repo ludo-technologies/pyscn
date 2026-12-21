@@ -146,11 +146,8 @@ windows, so a nested window is counted once instead of twice.
 
 | Key               | Type | Default | Description |
 | ----------------- | ---- | ------- | --- |
-| `max_memory_mb`   | int  | `100`   | Memory cap (MB). `0` = no limit. |
-| `batch_size`      | int  | `100`   | Files per batch. |
-| `enable_batching` | bool | `true`  | Process in batches. |
-| `max_goroutines`  | int  | `4`     | Concurrent workers. |
-| `timeout_seconds` | int  | `300`   | Per-analysis timeout. |
+| `max_goroutines`  | int  | `0`     | Workers for pair comparison. `0` = all CPUs. |
+| `timeout_seconds` | int  | `0`     | Time limit for clone analysis, in seconds. `0` = no limit. |
 
 ### Output filtering
 
@@ -158,7 +155,7 @@ windows, so a nested window is counted once instead of twice.
 | --------------- | ----- | --------------- | --- |
 | `min_similarity`| float | `0.0`           | Filter out pairs below this. |
 | `max_similarity`| float | `1.0`           | Filter out pairs above this. |
-| `max_results`   | int   | `10000`         | Maximum pairs to report. `0` = no limit. |
+| `max_results`   | int   | `10000`         | Maximum pairs and groups to list. The totals still count all of them. `0` = no limit. |
 | `show_details`  | bool  | `false`         | Verbose output. |
 | `show_content`  | bool  | `false`         | Include source in the report. |
 | `sort_by`       | string| `"similarity"`  | `similarity`, `size`, `location`, `type`. |

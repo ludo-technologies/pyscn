@@ -111,11 +111,8 @@
 
 | 键                | 类型 | 默认值 | 说明 |
 | ----------------- | ---- | ------- | --- |
-| `max_memory_mb`   | int  | `100`   | 内存上限（MB）。`0` = 无限制。 |
-| `batch_size`      | int  | `100`   | 每批处理的文件数。 |
-| `enable_batching` | bool | `true`  | 启用批处理。 |
-| `max_goroutines`  | int  | `4`     | 并发工作协程数。 |
-| `timeout_seconds` | int  | `300`   | 单次分析超时时间。 |
+| `max_goroutines`  | int  | `0`     | 克隆对比较的工作协程数。`0` = 使用全部 CPU。 |
+| `timeout_seconds` | int  | `0`     | 克隆分析的时间上限（秒）。`0` = 无限制。 |
 
 ### 输出过滤
 
@@ -123,7 +120,7 @@
 | --------------- | ----- | --------------- | --- |
 | `min_similarity`| float | `0.0`           | 过滤掉低于此值的克隆对。 |
 | `max_similarity`| float | `1.0`           | 过滤掉高于此值的克隆对。 |
-| `max_results`   | int   | `10000`         | 报告的最大克隆对数。`0` = 无限制。 |
+| `max_results`   | int   | `10000`         | 列出的最大克隆对数和克隆组数。统计总数仍包含全部。`0` = 无限制。 |
 | `show_details`  | bool  | `false`         | 详细输出。 |
 | `show_content`  | bool  | `false`         | 在报告中包含源代码。 |
 | `sort_by`       | string| `"similarity"`  | `similarity`、`size`、`location`、`type`。 |

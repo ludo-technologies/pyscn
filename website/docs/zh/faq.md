@@ -67,7 +67,6 @@ pyscn check --config scripts/.pyscn.toml scripts/
 - 使用 `--skip-clones`（克隆检测是最慢的分析器）
 - 缩小分析范围：`pyscn analyze src/`
 - 在 `[clones]` 下增大 `min_lines` / `min_nodes`
-- 在 `[clones]` 下增大 `max_goroutines`
 
 ### 我在合法的 Python 代码上遇到了解析错误。
 

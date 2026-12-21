@@ -67,7 +67,6 @@ pyscn check --config scripts/.pyscn.toml scripts/
 - `--skip-clones`（クローン検出は最も時間がかかる解析です）
 - 対象を絞る: `pyscn analyze src/`
 - `[clones]` の `min_lines` / `min_nodes` を引き上げる
-- `[clones]` の `max_goroutines` を増やす
 
 ### 正しい Python コードなのにパースエラーが出ます。
 

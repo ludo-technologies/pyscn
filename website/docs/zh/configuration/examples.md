@@ -81,8 +81,6 @@ exclude_patterns = [
 [clones]
 lsh_enabled = true
 max_goroutines = 16
-max_memory_mb = 2048
-batch_size = 500
 timeout_seconds = 600
 min_lines = 15           # 更少但更有意义的候选片段
 
