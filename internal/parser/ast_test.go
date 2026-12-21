@@ -874,7 +874,7 @@ func TestCallWithBareGeneratorArgument(t *testing.T) {
 	}
 }
 
-func TestYieldFromKeepsOperand(t *testing.T) {
+func TestYieldKeepsOperand(t *testing.T) {
 	tests := []struct {
 		name     string
 		source   string
@@ -883,6 +883,9 @@ func TestYieldFromKeepsOperand(t *testing.T) {
 	}{
 		{"yield", "def f():\n    yield g(x)\n", NodeYield, []string{"g", "x"}},
 		{"yield from", "def f():\n    yield from g(x)\n", NodeYieldFrom, []string{"g", "x"}},
+		{"yield line continuation", "def f():\n    yield \\\n        g(x)\n", NodeYield, []string{"g", "x"}},
+		{"yield comment", "def f():\n    (yield  # note\n        g(x))\n", NodeYield, []string{"g", "x"}},
+		{"bare yield", "def f():\n    yield\n", NodeYield, nil},
 		{"line continuation", "def f():\n    yield \\\n        from \\\n        g(x)\n", NodeYieldFrom, []string{"g", "x"}},
 		{"comment", "def f():\n    (yield from  # note\n        g(x))\n", NodeYieldFrom, []string{"g", "x"}},
 		{"assigned yield from", "def f():\n    r = yield from g(x)\n", NodeYieldFrom, []string{"g", "x"}},

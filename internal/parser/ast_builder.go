@@ -160,9 +160,6 @@ func (b *ASTBuilder) buildNode(tsNode *sitter.Node) *Node {
 	case "generator_expression":
 		return b.buildGeneratorExp(tsNode)
 	case "yield":
-		if b.getFirstChildByType(tsNode, "from") != nil {
-			return b.buildYieldFrom(tsNode)
-		}
 		return b.buildYield(tsNode)
 	case "await":
 		return b.buildAwait(tsNode)
@@ -1350,26 +1347,14 @@ func (b *ASTBuilder) buildComprehension(tsNode *sitter.Node, node *Node) {
 
 // Yield and await builders...
 
-// buildYield builds a yield expression node
+// buildYield builds a yield or yield from expression node. tree-sitter parses
+// both as a `yield` node; `yield from` has a `from` child.
 func (b *ASTBuilder) buildYield(tsNode *sitter.Node) *Node {
-	node := NewNode(NodeYield)
-	node.Location = b.getLocation(tsNode)
-
-	childCount := int(tsNode.ChildCount())
-	for i := 0; i < childCount; i++ {
-		child := tsNode.Child(i)
-		if child != nil && child.Type() != "yield" {
-			node.Value = b.buildNode(child)
-			break
-		}
+	nodeType := NodeYield
+	if b.getFirstChildByType(tsNode, "from") != nil {
+		nodeType = NodeYieldFrom
 	}
-
-	return node
-}
-
-// buildYieldFrom builds a yield from expression node
-func (b *ASTBuilder) buildYieldFrom(tsNode *sitter.Node) *Node {
-	node := NewNode(NodeYieldFrom)
+	node := NewNode(nodeType)
 	node.Location = b.getLocation(tsNode)
 
 	childCount := int(tsNode.ChildCount())
