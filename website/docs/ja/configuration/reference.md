@@ -120,7 +120,7 @@
 | --------------- | ----- | --------------- | --- |
 | `min_similarity`| float | `0.0`           | この値未満のペアを除外します。 |
 | `max_similarity`| float | `1.0`           | この値を超えるペアを除外します。 |
-| `max_results`   | int   | `10000`         | 一覧に出す最大ペア数とグループ数。合計はすべてを数えます。`0` = 制限なし。 |
+| `max_results`   | int   | `10000`         | 一覧に出す最大ペア数とグループ数。合計はすべてを数えます。`0` = 制限なし。検出は類似度の高い順に 10,000 ペアまでしか保持しないため、一覧も合計もそれを超えません。 |
 | `show_details`  | bool  | `false`         | 詳細出力。 |
 | `show_content`  | bool  | `false`         | レポートにソースを含めます。 |
 | `sort_by`       | string| `"similarity"`  | `similarity`, `size`, `location`, `type` のいずれか。 |

@@ -501,10 +501,6 @@ func (s *CloneService) convertClonePairsToDomain(
 	return domainPairs
 }
 
-// filterClonesToReferencedFragments keeps the top-level clones list aligned
-// with the clone pairs/groups returned to users. Raw extracted fragments remain
-// available via statistics.total_fragments; clones[] should contain only
-// fragments that actually participate in a detected clone result.
 // limitListedClones keeps the first maxResults pairs and groups of the sorted
 // lists and the clones they still reference. maxResults <= 0 keeps everything.
 func limitListedClones(
@@ -525,6 +521,10 @@ func limitListedClones(
 	return filterClonesToReferencedFragments(clones, pairs, groups), pairs, groups
 }
 
+// filterClonesToReferencedFragments keeps the top-level clones list aligned
+// with the clone pairs/groups returned to users. Raw extracted fragments remain
+// available via statistics.total_fragments; clones[] should contain only
+// fragments that actually participate in a detected clone result.
 func filterClonesToReferencedFragments(
 	clones []*domain.Clone,
 	pairs []*domain.ClonePair,

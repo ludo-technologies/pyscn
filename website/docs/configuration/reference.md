@@ -155,7 +155,7 @@ windows, so a nested window is counted once instead of twice.
 | --------------- | ----- | --------------- | --- |
 | `min_similarity`| float | `0.0`           | Filter out pairs below this. |
 | `max_similarity`| float | `1.0`           | Filter out pairs above this. |
-| `max_results`   | int   | `10000`         | Maximum pairs and groups to list. The totals still count all of them. `0` = no limit. |
+| `max_results`   | int   | `10000`         | Maximum pairs and groups to list. The totals still count all of them. `0` = no limit. Detection keeps only the 10,000 most similar pairs, so the lists and totals never go above that. |
 | `show_details`  | bool  | `false`         | Verbose output. |
 | `show_content`  | bool  | `false`         | Include source in the report. |
 | `sort_by`       | string| `"similarity"`  | `similarity`, `size`, `location`, `type`. |

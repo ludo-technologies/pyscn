@@ -194,7 +194,7 @@ type CloneRequest struct {
 	MinSimilarity float64     `json:"min_similarity"`
 	MaxSimilarity float64     `json:"max_similarity"`
 	CloneTypes    []CloneType `json:"clone_types"`
-	MaxResults    int         `json:"max_results"` // Maximum pairs and groups to list (0 = no limit)
+	MaxResults    int         `json:"max_results"` // Maximum pairs and groups to list (0 = no limit). The detector keeps at most 10000 pairs.
 
 	// Configuration file
 	ConfigPath string `json:"config_path"`

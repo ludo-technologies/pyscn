@@ -70,7 +70,7 @@ enable_dfa = true                # Enable Data Flow Analysis for enhanced Type-4
 min_similarity = 0.0             # Minimum similarity to report
 max_similarity = 1.0             # Maximum similarity to report
 # enabled_clone_types = ["type1", "type2", "type4"]  # Default: uses domain.DefaultEnabledCloneTypes
-max_results = 10000              # Maximum pairs and groups to list (0 = no limit)
+max_results = 10000              # Maximum pairs and groups to list (0 = no limit; detection keeps the 10000 most similar pairs)
 
 # Grouping settings
 grouping_mode = "{{ .GroupingMode }}"  # Grouping mode: connected, star, complete_linkage, k_core, centroid
