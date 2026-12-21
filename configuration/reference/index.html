@@ -4275,34 +4275,16 @@ windows, so a nested window is counted once instead of twice.</p>
 </thead>
 <tbody>
 <tr>
-<td><code>max_memory_mb</code></td>
-<td>int</td>
-<td><code>100</code></td>
-<td>Memory cap (MB). <code>0</code> = no limit.</td>
-</tr>
-<tr>
-<td><code>batch_size</code></td>
-<td>int</td>
-<td><code>100</code></td>
-<td>Files per batch.</td>
-</tr>
-<tr>
-<td><code>enable_batching</code></td>
-<td>bool</td>
-<td><code>true</code></td>
-<td>Process in batches.</td>
-</tr>
-<tr>
 <td><code>max_goroutines</code></td>
 <td>int</td>
-<td><code>4</code></td>
-<td>Concurrent workers.</td>
+<td><code>0</code></td>
+<td>Workers for pair comparison. <code>0</code> = all CPUs.</td>
 </tr>
 <tr>
 <td><code>timeout_seconds</code></td>
 <td>int</td>
-<td><code>300</code></td>
-<td>Per-analysis timeout.</td>
+<td><code>0</code></td>
+<td>Time limit for clone analysis, in seconds. <code>0</code> = no limit.</td>
 </tr>
 </tbody>
 </table>
@@ -4333,7 +4315,7 @@ windows, so a nested window is counted once instead of twice.</p>
 <td><code>max_results</code></td>
 <td>int</td>
 <td><code>10000</code></td>
-<td>Maximum pairs to report. <code>0</code> = no limit.</td>
+<td>Maximum pairs and groups to list. The totals still count all of them. <code>0</code> = no limit.</td>
 </tr>
 <tr>
 <td><code>show_details</code></td>

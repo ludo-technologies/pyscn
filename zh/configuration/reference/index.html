@@ -4224,34 +4224,16 @@
 </thead>
 <tbody>
 <tr>
-<td><code>max_memory_mb</code></td>
-<td>int</td>
-<td><code>100</code></td>
-<td>内存上限（MB）。<code>0</code> = 无限制。</td>
-</tr>
-<tr>
-<td><code>batch_size</code></td>
-<td>int</td>
-<td><code>100</code></td>
-<td>每批处理的文件数。</td>
-</tr>
-<tr>
-<td><code>enable_batching</code></td>
-<td>bool</td>
-<td><code>true</code></td>
-<td>启用批处理。</td>
-</tr>
-<tr>
 <td><code>max_goroutines</code></td>
 <td>int</td>
-<td><code>4</code></td>
-<td>并发工作协程数。</td>
+<td><code>0</code></td>
+<td>克隆对比较的工作协程数。<code>0</code> = 使用全部 CPU。</td>
 </tr>
 <tr>
 <td><code>timeout_seconds</code></td>
 <td>int</td>
-<td><code>300</code></td>
-<td>单次分析超时时间。</td>
+<td><code>0</code></td>
+<td>克隆分析的时间上限（秒）。<code>0</code> = 无限制。</td>
 </tr>
 </tbody>
 </table>
@@ -4282,7 +4264,7 @@
 <td><code>max_results</code></td>
 <td>int</td>
 <td><code>10000</code></td>
-<td>报告的最大克隆对数。<code>0</code> = 无限制。</td>
+<td>列出的最大克隆对数和克隆组数。统计总数仍包含全部。<code>0</code> = 无限制。</td>
 </tr>
 <tr>
 <td><code>show_details</code></td>

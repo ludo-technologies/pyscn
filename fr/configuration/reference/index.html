@@ -4224,34 +4224,16 @@
 </thead>
 <tbody>
 <tr>
-<td><code>max_memory_mb</code></td>
-<td>int</td>
-<td><code>100</code></td>
-<td>Plafond mémoire (Mo). <code>0</code> = pas de limite.</td>
-</tr>
-<tr>
-<td><code>batch_size</code></td>
-<td>int</td>
-<td><code>100</code></td>
-<td>Fichiers par lot.</td>
-</tr>
-<tr>
-<td><code>enable_batching</code></td>
-<td>bool</td>
-<td><code>true</code></td>
-<td>Traitement par lots.</td>
-</tr>
-<tr>
 <td><code>max_goroutines</code></td>
 <td>int</td>
-<td><code>4</code></td>
-<td>Workers concurrents.</td>
+<td><code>0</code></td>
+<td>Workers pour la comparaison des paires. <code>0</code> = tous les CPU.</td>
 </tr>
 <tr>
 <td><code>timeout_seconds</code></td>
 <td>int</td>
-<td><code>300</code></td>
-<td>Délai par analyse.</td>
+<td><code>0</code></td>
+<td>Durée maximale de l'analyse des clones, en secondes. <code>0</code> = pas de limite.</td>
 </tr>
 </tbody>
 </table>
@@ -4282,7 +4264,7 @@
 <td><code>max_results</code></td>
 <td>int</td>
 <td><code>10000</code></td>
-<td>Nombre maximal de paires à rapporter. <code>0</code> = pas de limite.</td>
+<td>Nombre maximal de paires et de groupes listés. Les totaux les comptent tous. <code>0</code> = pas de limite.</td>
 </tr>
 <tr>
 <td><code>show_details</code></td>

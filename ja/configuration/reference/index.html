@@ -4224,34 +4224,16 @@
 </thead>
 <tbody>
 <tr>
-<td><code>max_memory_mb</code></td>
-<td>int</td>
-<td><code>100</code></td>
-<td>メモリ上限（MB）。<code>0</code> = 制限なし。</td>
-</tr>
-<tr>
-<td><code>batch_size</code></td>
-<td>int</td>
-<td><code>100</code></td>
-<td>バッチあたりのファイル数。</td>
-</tr>
-<tr>
-<td><code>enable_batching</code></td>
-<td>bool</td>
-<td><code>true</code></td>
-<td>バッチ処理を行います。</td>
-</tr>
-<tr>
 <td><code>max_goroutines</code></td>
 <td>int</td>
-<td><code>4</code></td>
-<td>並行ワーカー数。</td>
+<td><code>0</code></td>
+<td>ペア比較のワーカー数。<code>0</code> = すべての CPU。</td>
 </tr>
 <tr>
 <td><code>timeout_seconds</code></td>
 <td>int</td>
-<td><code>300</code></td>
-<td>分析ごとのタイムアウト。</td>
+<td><code>0</code></td>
+<td>クローン分析の制限時間（秒）。<code>0</code> = 制限なし。</td>
 </tr>
 </tbody>
 </table>
@@ -4282,7 +4264,7 @@
 <td><code>max_results</code></td>
 <td>int</td>
 <td><code>10000</code></td>
-<td>レポートする最大ペア数。<code>0</code> = 制限なし。</td>
+<td>一覧に出す最大ペア数とグループ数。合計はすべてを数えます。<code>0</code> = 制限なし。</td>
 </tr>
 <tr>
 <td><code>show_details</code></td>
