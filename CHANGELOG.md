@@ -2,6 +2,20 @@
 
 ## [Unreleased]
 
+## [1.34.0] - 2026-12-22
+
+### Added
+- Report the import line of layer violations and cycle edges in dependency analysis (#906)
+
+### Fixed
+- Make clone `max_results`, `max_goroutines` and `timeout_seconds` take effect (#908)
+- Keep the `yield` operand after a line continuation or comment (#907)
+- Keep the expression after `yield from` (#905)
+- Gate `check` on architecture violations with `--select arch` and `fail_on_violations` (#904)
+
+### Documentation
+- Say that clone `max_results` lists at most the 10000 pairs detection keeps (#909)
+
 ## [1.33.4] - 2026-12-02
 
 ### Fixed
