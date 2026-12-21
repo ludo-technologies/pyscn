@@ -33,7 +33,7 @@
       
       
       <link rel="icon" href="../../../assets/icon.svg">
-      <meta name="generator" content="mkdocs-1.6.1, mkdocs-material-9.8.2">
+      <meta name="generator" content="mkdocs-1.6.1, mkdocs-material-9.8.3">
     
     
       
@@ -65,7 +65,7 @@
     
       <link rel="stylesheet" href="../../../stylesheets/extra.css">
     
-    <script>__md_scope=new URL("../../..",location),__md_hash=e=>[...e].reduce(((e,_)=>(e<<5)-e+_.charCodeAt(0)),0),__md_get=(e,_=localStorage,t=__md_scope)=>JSON.parse(_.getItem(t.pathname+"."+e)),__md_set=(e,_,t=localStorage,a=__md_scope)=>{try{t.setItem(a.pathname+"."+e,JSON.stringify(_))}catch(e){}}</script>
+    <script>__md_scope=new URL("../../..",location),__md_hash=e=>[...e].reduce((e,_)=>(e<<5)-e+_.charCodeAt(0),0),__md_get=(e,_=localStorage,t=__md_scope)=>JSON.parse(_.getItem(t.pathname+"."+e)),__md_set=(e,_,t=localStorage,a=__md_scope)=>{try{t.setItem(a.pathname+"."+e,JSON.stringify(_))}catch(e){}}</script>
     
       
   
@@ -74,7 +74,7 @@
   
   
 
-<script id="__analytics">function __md_analytics(){function e(){dataLayer.push(arguments)}window.dataLayer=window.dataLayer||[],e("js",new Date),e("config","G-HXRTV60KJ8"),document.addEventListener("DOMContentLoaded",(function(){document.forms.search&&document.forms.search.query.addEventListener("blur",(function(){this.value&&e("event","search",{search_term:this.value})}));document$.subscribe((function(){var t=document.forms.feedback;if(void 0!==t)for(var a of t.querySelectorAll("[type=submit]"))a.addEventListener("click",(function(a){a.preventDefault();var n=document.location.pathname,d=this.getAttribute("data-md-value");e("event","feedback",{page:n,data:d}),t.firstElementChild.disabled=!0;var r=t.querySelector(".md-feedback__note [data-md-value='"+d+"']");r&&(r.hidden=!1)})),t.hidden=!1})),location$.subscribe((function(t){e("config","G-HXRTV60KJ8",{page_path:t.pathname})}))}));var t=document.createElement("script");t.async=!0,t.src="https://www.googletagmanager.com/gtag/js?id=G-HXRTV60KJ8",document.getElementById("__analytics").insertAdjacentElement("afterEnd",t)}</script>
+<script id="__analytics">function __md_analytics(){function e(){dataLayer.push(arguments)}window.dataLayer=window.dataLayer||[],e("js",new Date),e("config","G-HXRTV60KJ8"),document.addEventListener("DOMContentLoaded",function(){document.forms.search&&document.forms.search.query.addEventListener("blur",function(){this.value&&e("event","search",{search_term:this.value})});document$.subscribe(function(){var t=document.forms.feedback;if(void 0!==t)for(var a of t.querySelectorAll("[type=submit]"))a.addEventListener("click",function(a){a.preventDefault();var n=document.location.pathname,d=this.getAttribute("data-md-value");e("event","feedback",{page:n,data:d}),t.firstElementChild.disabled=!0;var r=t.querySelector(".md-feedback__note [data-md-value='"+d+"']");r&&(r.hidden=!1)}),t.hidden=!1}),location$.subscribe(function(t){e("config","G-HXRTV60KJ8",{page_path:t.pathname})})});var t=document.createElement("script");t.async=!0,t.src="https://www.googletagmanager.com/gtag/js?id=G-HXRTV60KJ8",document.getElementById("__analytics").insertAdjacentElement("afterEnd",t)}</script>
   
     <script>"undefined"!=typeof __md_analytics&&__md_analytics()</script>
   
@@ -6701,6 +6701,7 @@
 </tbody>
 </table>
 <p>Énumération <code>CircularDependency.Severity</code> : <code>low</code>, <code>medium</code>, <code>high</code>, <code>critical</code>.</p>
+<p>Chaque entrée de <code>CircularDependency.dependencies</code> est un import entre deux modules du cycle. Son <code>location</code> (<code>file_path</code>, <code>start_line</code>, <code>end_line</code>) est l'instruction d'import de <code>from</code> qui importe <code>to</code>. Les entrées de <code>longest_chains</code> n'ont pas de <code>location</code>.</p>
 <h3 id="objet-coupling_analysis">Objet <code>coupling_analysis</code><a class="headerlink" href="#objet-coupling_analysis" title="Permanent link">&para;</a></h3>
 <table>
 <thead>
@@ -6837,6 +6838,7 @@
 </table>
 <p>Énumération <code>ArchitectureViolation.Type</code> : <code>layer</code>, <code>cycle</code>, <code>coupling</code>, <code>responsibility</code>, <code>cohesion</code>.</p>
 <p>Énumération <code>ArchitectureViolation.Severity</code> : <code>info</code>, <code>warning</code>, <code>error</code>, <code>critical</code>.</p>
+<p>Pour les violations <code>layer</code>, <code>ArchitectureViolation.location</code> est l'instruction d'import de <code>module</code> qui importe <code>target</code>.</p>
 <h2 id="tableau-suggestions">Tableau <code>suggestions</code><a class="headerlink" href="#tableau-suggestions" title="Permanent link">&para;</a></h2>
 <p>Tableau d'objets <code>Suggestion</code>. Utilise des noms de champs en snake_case.</p>
 <table>
