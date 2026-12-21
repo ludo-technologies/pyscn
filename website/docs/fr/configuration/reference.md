@@ -120,7 +120,7 @@ Détection de clones (l'analyseur le plus configurable).
 | --------------- | ----- | --------------- | --- |
 | `min_similarity`| float | `0.0`           | Filtre les paires en dessous. |
 | `max_similarity`| float | `1.0`           | Filtre les paires au-dessus. |
-| `max_results`   | int   | `10000`         | Nombre maximal de paires et de groupes listés. Les totaux les comptent tous. `0` = pas de limite. |
+| `max_results`   | int   | `10000`         | Nombre maximal de paires et de groupes listés. Les totaux les comptent tous. `0` = pas de limite. La détection ne garde que les 10 000 paires les plus similaires, donc les listes et les totaux ne dépassent jamais ce nombre. |
 | `show_details`  | bool  | `false`         | Sortie verbeuse. |
 | `show_content`  | bool  | `false`         | Inclut le code source dans le rapport. |
 | `sort_by`       | string| `"similarity"`  | `similarity`, `size`, `location`, `type`. |

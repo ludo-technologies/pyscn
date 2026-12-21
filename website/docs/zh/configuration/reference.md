@@ -120,7 +120,7 @@
 | --------------- | ----- | --------------- | --- |
 | `min_similarity`| float | `0.0`           | 过滤掉低于此值的克隆对。 |
 | `max_similarity`| float | `1.0`           | 过滤掉高于此值的克隆对。 |
-| `max_results`   | int   | `10000`         | 列出的最大克隆对数和克隆组数。统计总数仍包含全部。`0` = 无限制。 |
+| `max_results`   | int   | `10000`         | 列出的最大克隆对数和克隆组数。统计总数仍包含全部。`0` = 无限制。检测只保留相似度最高的 10,000 个克隆对，因此列表和总数都不会超过这个数量。 |
 | `show_details`  | bool  | `false`         | 详细输出。 |
 | `show_content`  | bool  | `false`         | 在报告中包含源代码。 |
 | `sort_by`       | string| `"similarity"`  | `similarity`、`size`、`location`、`type`。 |
