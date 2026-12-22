@@ -238,7 +238,7 @@ func (s *CloneService) buildCloneResponse(
 	measureCloneComplexity(detectionResult)
 
 	// Convert to domain objects
-	domainClones, fragmentIDs := s.convertFragmentsToDomainClones(allFragments)
+	domainClones, fragmentIDs := s.convertFragmentsToDomainClones(allFragments, req.ShouldShowContent())
 	allClonePairs := s.convertClonePairsToDomain(detectionResult.Pairs, req.ShouldShowContent(), fragmentIDs)
 	allCloneGroups := s.convertCloneGroupsToDomain(detectionResult.Groups, req.ShouldShowContent(), fragmentIDs)
 
@@ -416,6 +416,7 @@ func measureCloneComplexity(result *analyzer.CloneDetectionResult) {
 // the analyzed fragment set, which is response-unique and stable.
 func (s *CloneService) convertFragmentsToDomainClones(
 	fragments []*analyzer.CodeFragment,
+	includeContent bool,
 ) ([]*domain.Clone, map[*analyzer.CodeFragment]int) {
 	domainClones := make([]*domain.Clone, len(fragments))
 	fragmentIDs := make(map[*analyzer.CodeFragment]int, len(fragments))
@@ -432,11 +433,13 @@ func (s *CloneService) convertFragmentsToDomainClones(
 				StartCol:  fragment.Location.StartCol,
 				EndCol:    fragment.Location.EndCol,
 			},
-			Content:    fragment.Content,
 			Hash:       fragment.Hash,
 			Size:       fragment.Size,
 			LineCount:  fragment.LineCount,
 			Complexity: fragment.Complexity,
+		}
+		if includeContent {
+			domainClones[i].Content = fragment.Content
 		}
 	}
 

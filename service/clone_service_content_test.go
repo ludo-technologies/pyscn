@@ -168,7 +168,7 @@ func TestCloneService_FilterClonesToReferencedFragments(t *testing.T) {
 	frag1 := &analyzer.CodeFragment{Location: &analyzer.CodeLocation{FilePath: "b.py", StartLine: 5, EndLine: 6}}
 	frag2 := &analyzer.CodeFragment{Location: &analyzer.CodeLocation{FilePath: "c.py", StartLine: 9, EndLine: 10}}
 
-	clones, fragmentIDs := service.convertFragmentsToDomainClones([]*analyzer.CodeFragment{frag0, frag1, frag2})
+	clones, fragmentIDs := service.convertFragmentsToDomainClones([]*analyzer.CodeFragment{frag0, frag1, frag2}, false)
 	pairs := service.convertClonePairsToDomain([]*analyzer.ClonePair{
 		{Fragment1: frag0, Fragment2: frag2, Similarity: 0.95, CloneType: analyzer.Type2Clone},
 	}, false, fragmentIDs)
@@ -206,7 +206,7 @@ func TestCloneService_ReportsFragmentComplexity(t *testing.T) {
 	}
 	measureCloneComplexity(result)
 
-	clones, fragmentIDs := service.convertFragmentsToDomainClones(funcs)
+	clones, fragmentIDs := service.convertFragmentsToDomainClones(funcs, false)
 	pairs := service.convertClonePairsToDomain(result.Pairs, false, fragmentIDs)
 	groups := service.convertCloneGroupsToDomain(result.Groups, false, fragmentIDs)
 
@@ -215,4 +215,20 @@ func TestCloneService_ReportsFragmentComplexity(t *testing.T) {
 	for _, clone := range []*domain.Clone{clones[0], clones[1], pairs[0].Clone1, pairs[0].Clone2, groups[0].Clones[0], groups[0].Clones[1]} {
 		assert.Equal(t, 2, clone.Complexity)
 	}
+}
+
+func TestCloneService_ClonesListHonorsShowContent(t *testing.T) {
+	service := NewCloneService()
+	fragments := []*analyzer.CodeFragment{{
+		Location: &analyzer.CodeLocation{FilePath: "a.py", StartLine: 1, EndLine: 2},
+		Content:  "def a():\n    return 1",
+	}}
+
+	hidden, _ := service.convertFragmentsToDomainClones(fragments, false)
+	require.Len(t, hidden, 1)
+	assert.Empty(t, hidden[0].Content)
+
+	shown, _ := service.convertFragmentsToDomainClones(fragments, true)
+	require.Len(t, shown, 1)
+	assert.Equal(t, fragments[0].Content, shown[0].Content)
 }
