@@ -49,8 +49,9 @@ type CBOOptions struct {
 	PublicClassesOnly     bool
 	GroupNamespaceImports bool
 	ExcludePatterns       []string
-	LowThreshold          int // Default: 3 (industry standard)
-	MediumThreshold       int // Default: 7 (industry standard)
+	IgnoreNames           []string // Dependencies left out of the coupling count, see isIgnoredDependency
+	LowThreshold          int      // Default: 3 (industry standard)
+	MediumThreshold       int      // Default: 7 (industry standard)
 }
 
 // DefaultCBOOptions returns default CBO analysis options
@@ -995,7 +996,32 @@ func (a *CBOAnalyzer) shouldIncludeDependencyForClass(className, ownerClass stri
 	if !a.options.IncludeImports && a.isImportedDependency(className) {
 		return false
 	}
-	return true
+	return !a.isIgnoredDependency(className)
+}
+
+// isIgnoredDependency reports whether an IgnoreNames entry names the
+// dependency. An entry with a dot is matched against the whole import path
+// (PySide6.QtCore.Signal), an entry without one against the last part of it
+// (Signal). Both also match the name as the file writes it and as the report
+// shows it, so an alias or a grouped namespace can be named too.
+func (a *CBOAnalyzer) isIgnoredDependency(className string) bool {
+	if len(a.options.IgnoreNames) == 0 {
+		return false
+	}
+
+	reported := a.canonicalDependencyName(className)
+	names := []string{className, a.resolveImportedName(className), reported, a.resolveImportedName(reported)}
+	for _, pattern := range a.options.IgnoreNames {
+		for _, name := range names {
+			if !strings.Contains(pattern, ".") {
+				name = dependencyLeafName(name)
+			}
+			if a.matchesPattern(name, pattern) {
+				return true
+			}
+		}
+	}
+	return false
 }
 
 func (a *CBOAnalyzer) addDependency(dependencies *cboDependencies, className string, kind cboDependencyKind) {

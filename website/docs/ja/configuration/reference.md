@@ -144,6 +144,16 @@ Coupling Between Objects（クラス結合度）です。
 | `show_zeros`       | bool | `false` | CBO = 0 のクラスを含めます。 |
 | `include_builtins` | bool | `false` | `list`/`dict`/`str` を依存関係としてカウントします。 |
 | `include_imports`  | bool | `true`  | インポートされたモジュール参照をカウントします。 |
+| `ignore_names`     | string[] | `[]` | カウントから除外するクラス。下記参照。 |
+
+`ignore_names` は、フレームワークの都合で使わざるを得ないクラスのための設定です。
+
+```toml
+[cbo]
+ignore_names = ["QObject", "PySide6.QtCore.Signal", "pydantic.*"]
+```
+
+ドットを含まない名前は、どのモジュールのクラスでも同じ名前なら一致します。ドットを含む名前は完全なインポートパスと照合されます。どちらでも `*` は任意の文字列に一致します。
 
 ---
 

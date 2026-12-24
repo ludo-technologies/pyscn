@@ -190,6 +190,10 @@ Classes from the Python standard library (`datetime`, `pathlib.Path`, `collectio
 
 When `IncludeImports=true` (the default), classes reached through `import` statements are counted. Setting `IncludeImports=false` excludes every imported class.
 
+### Ignored Names
+
+`IgnoreNames` leaves chosen classes out of the dependency set, for example the names a framework makes a class use. An entry without a dot (`Signal`) is matched against the class name, an entry with dots (`PySide6.QtCore.Signal`) against the full import path, and `*` is a wildcard in both (`PySide6.*`). An alias or a grouped namespace can also be named the way the report shows it.
+
 ### Class Exclusion Patterns
 
 Default exclusion patterns: `test_*`, `*_test`, `__*__`
@@ -329,6 +333,7 @@ include_imports = true
 min_cbo = 0
 max_cbo = 0
 show_zeros = false
+ignore_names = []
 ```
 
 Configuration priority: Command-line flags > Configuration file > Default values

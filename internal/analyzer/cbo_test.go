@@ -1075,6 +1075,91 @@ class Service:
 	assert.Empty(t, serviceResult.DependentClasses)
 }
 
+func TestCBOAnalyzer_IgnoreNames(t *testing.T) {
+	const direct = `
+from PySide6.QtCore import Property, QObject, Signal, Slot
+from app.jobs import Runner
+
+class ProgressModel(QObject):
+    value_changed = Signal()
+
+    def __init__(self):
+        self.runner = Runner()
+
+    @Slot(int)
+    def set_value(self, value):
+        pass
+
+    value = Property(int, None, notify=value_changed)
+`
+	const namespace = `
+from PySide6 import QtCore
+from app.jobs import Runner
+
+class ProgressModel(QtCore.QObject):
+    value_changed = QtCore.Signal()
+
+    def __init__(self):
+        self.runner = Runner()
+`
+	const module = `
+import libcst as cst
+from app.jobs import Runner
+
+class Collector:
+    def collect(self):
+        return Runner(cst.Name(), cst.Call())
+`
+	const alias = `
+from PySide6.QtCore import QObject as Base
+from app.jobs import Runner
+
+class ProgressModel(Base):
+    def __init__(self):
+        self.runner = Runner()
+`
+
+	tests := []struct {
+		name   string
+		code   string
+		ignore []string
+		want   []string
+	}{
+		{"nothing is left out by default", direct, nil, []string{"Property", "QObject", "Runner", "Signal", "Slot"}},
+		{"class names", direct, []string{"QObject", "Signal"}, []string{"Property", "Runner", "Slot"}},
+		{"import path", direct, []string{"PySide6.QtCore.Signal"}, []string{"Property", "QObject", "Runner", "Slot"}},
+		{"import path of another module", direct, []string{"PyQt6.QtCore.Signal"}, []string{"Property", "QObject", "Runner", "Signal", "Slot"}},
+		{"wildcard over a package", direct, []string{"PySide6.*"}, []string{"Runner"}},
+		{"wildcard over class names", direct, []string{"S*"}, []string{"Property", "QObject", "Runner"}},
+		{"a name without a dot is not matched against the path", direct, []string{"PySide6*"}, []string{"Property", "QObject", "Runner", "Signal", "Slot"}},
+		{"classes reached through their module", namespace, []string{"QObject"}, []string{"QtCore", "Runner"}},
+		{"wildcard over classes reached through their module", namespace, []string{"PySide6.*"}, []string{"Runner"}},
+		{"one member of a grouped module keeps its edge", module, []string{"libcst.Name"}, []string{"Runner", "cst"}},
+		{"every member of a grouped module", module, []string{"libcst.*"}, []string{"Runner"}},
+		{"a grouped module as the report shows it", module, []string{"cst"}, []string{"Runner"}},
+		{"an aliased class by its own name", alias, []string{"QObject"}, []string{"Runner"}},
+		{"an aliased class by its alias", alias, []string{"Base"}, []string{"Runner"}},
+	}
+
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			ast, err := parseCode(tt.code)
+			require.NoError(t, err)
+
+			options := DefaultCBOOptions()
+			options.IgnoreNames = tt.ignore
+
+			results, err := NewCBOAnalyzer(options).AnalyzeClasses(ast, "model.py")
+			require.NoError(t, err)
+			require.Len(t, results, 1)
+
+			assert.Equal(t, tt.want, results[0].DependentClasses)
+			assert.Equal(t, len(tt.want), results[0].CouplingCount)
+			assert.Equal(t, len(tt.want), results[0].ImportDependencies)
+		})
+	}
+}
+
 func TestCBOAnalyzer_NamespaceImportMembersAreGrouped(t *testing.T) {
 	pythonCode := `
 import libcst as cst

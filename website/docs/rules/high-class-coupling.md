@@ -88,6 +88,7 @@ If one class still legitimately needs many collaborators, split it by responsibi
 | [`cbo.min_cbo`](../configuration/reference.md#cbo) | `0` | Classes with coupling below this value are omitted from the report. |
 | [`cbo.include_builtins`](../configuration/reference.md#cbo) | `false` | Count built-in types (`list`, `dict`, `Exception`, …) as dependencies. |
 | [`cbo.include_imports`](../configuration/reference.md#cbo) | `true` | Count classes reached only through `import` statements. Standard-library classes never count. |
+| [`cbo.ignore_names`](../configuration/reference.md#cbo) | `[]` | Classes to leave out of the count, by name (`QObject`) or import path (`PySide6.*`). |
 
 ## References
 

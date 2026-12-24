@@ -106,6 +106,7 @@ medium_threshold = {{ .CBOMediumThreshold }}             # CBO values {{ .CBOLow
 include_builtins = false         # Include built-in type dependencies
 include_imports = true           # Include imported module dependencies
 group_namespace_imports = true   # Collapse alias.Member references to one edge per namespace
+ignore_names = []                # Classes to leave out of the count, e.g. ["QObject", "PySide6.*"]
 min_cbo = 0                      # Minimum CBO to report
 show_zeros = false               # Include classes with CBO = 0
 

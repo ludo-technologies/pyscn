@@ -39,6 +39,9 @@ type CBORequest struct {
 	IncludeBuiltins       *bool // Include dependencies on built-in types
 	IncludeImports        *bool // Include imported modules in dependency count
 	GroupNamespaceImports *bool // Collapse alias.Member references to a single alias edge
+
+	// Class names or import paths left out of the coupling count (* is a wildcard)
+	IgnoreNames []string
 }
 
 // CBOMetrics represents detailed CBO metrics for a class
@@ -184,6 +187,7 @@ func DefaultCBORequest() *CBORequest {
 		IncludeBuiltins:       BoolPtr(false),
 		IncludeImports:        BoolPtr(true),
 		GroupNamespaceImports: BoolPtr(true),
+		IgnoreNames:           []string{},
 		IncludePatterns:       DefaultAnalysisIncludePatterns(),
 		ExcludePatterns:       []string{},
 	}

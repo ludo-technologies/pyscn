@@ -3,6 +3,7 @@ package config
 import (
 	"os"
 	"path/filepath"
+	"slices"
 	"testing"
 
 	"github.com/ludo-technologies/pyscn/domain"
@@ -22,6 +23,7 @@ show_zeros = true
 include_builtins = true
 include_imports = false
 group_namespace_imports = false
+ignore_names = ["QObject", "PySide6.*"]
 `
 	configPath := filepath.Join(tempDir, ".pyscn.toml")
 	if err := os.WriteFile(configPath, []byte(configContent), 0644); err != nil {
@@ -45,6 +47,11 @@ group_namespace_imports = false
 	t.Logf("  CboIncludeBuiltins: %v", config.CboIncludeBuiltins)
 	t.Logf("  CboIncludeImports: %v", config.CboIncludeImports)
 	t.Logf("  CboGroupNamespaceImports: %v", config.CboGroupNamespaceImports)
+	t.Logf("  CboIgnoreNames: %v", config.CboIgnoreNames)
+
+	if want := []string{"QObject", "PySide6.*"}; !slices.Equal(config.CboIgnoreNames, want) {
+		t.Errorf("Expected ignore_names %v, got %v", want, config.CboIgnoreNames)
+	}
 
 	// Verify cbo settings were loaded
 	if config.CboLowThreshold != 5 {

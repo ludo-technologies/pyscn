@@ -364,6 +364,9 @@ func mergeCboSection(defaults *PyscnConfig, cbo *CboTomlConfig) {
 	if cbo.GroupNamespaceImports != nil {
 		defaults.CboGroupNamespaceImports = cbo.GroupNamespaceImports
 	}
+	if len(cbo.IgnoreNames) > 0 {
+		defaults.CboIgnoreNames = cbo.IgnoreNames
+	}
 }
 
 // mergeLcomSection merges settings from the [lcom] section
