@@ -4366,7 +4366,7 @@
 <div class="language-toml highlight"><pre><span></span><code><span id="__span-0-1"><a id="__codelineno-0-1" name="__codelineno-0-1" href="#__codelineno-0-1"></a><span class="k">[cbo]</span>
 </span><span id="__span-0-2"><a id="__codelineno-0-2" name="__codelineno-0-2" href="#__codelineno-0-2"></a><span class="n">ignore_names</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="p">[</span><span class="s2">"QObject"</span><span class="p">,</span><span class="w"> </span><span class="s2">"PySide6.QtCore.Signal"</span><span class="p">,</span><span class="w"> </span><span class="s2">"pydantic.*"</span><span class="p">]</span>
 </span></code></pre></div>
-<p>不带点的名称匹配任意模块中的同名类，带点的名称匹配完整的导入路径。两种写法中 <code>*</code> 都匹配任意字符。</p>
+<p>不带点的名称匹配任意模块中的同名类，带点的名称匹配完整的导入路径。两种写法中 <code>*</code> 都匹配任意字符。对于相对导入，请使用去掉开头的点之后的原始路径：<code>from .base import Helper</code> 对应 <code>base.Helper</code>。</p>
 <hr />
 <h2 id="lcom"><code>[lcom]</code><a class="headerlink" href="#lcom" title="Permanent link">&para;</a></h2>
 <p>方法缺乏凝聚度（LCOM4）。</p>

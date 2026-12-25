@@ -4366,7 +4366,7 @@
 <div class="language-toml highlight"><pre><span></span><code><span id="__span-0-1"><a id="__codelineno-0-1" name="__codelineno-0-1" href="#__codelineno-0-1"></a><span class="k">[cbo]</span>
 </span><span id="__span-0-2"><a id="__codelineno-0-2" name="__codelineno-0-2" href="#__codelineno-0-2"></a><span class="n">ignore_names</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="p">[</span><span class="s2">"QObject"</span><span class="p">,</span><span class="w"> </span><span class="s2">"PySide6.QtCore.Signal"</span><span class="p">,</span><span class="w"> </span><span class="s2">"pydantic.*"</span><span class="p">]</span>
 </span></code></pre></div>
-<p>ドットを含まない名前は、どのモジュールのクラスでも同じ名前なら一致します。ドットを含む名前は完全なインポートパスと照合されます。どちらでも <code>*</code> は任意の文字列に一致します。</p>
+<p>ドットを含まない名前は、どのモジュールのクラスでも同じ名前なら一致します。ドットを含む名前は完全なインポートパスと照合されます。どちらでも <code>*</code> は任意の文字列に一致します。相対インポートの場合は、先頭のドットを除いて書かれているとおりのパスを指定します（<code>from .base import Helper</code> なら <code>base.Helper</code>）。</p>
 <hr />
 <h2 id="lcom"><code>[lcom]</code><a class="headerlink" href="#lcom" title="Permanent link">&para;</a></h2>
 <p>Lack of Cohesion of Methods（LCOM4）です。</p>

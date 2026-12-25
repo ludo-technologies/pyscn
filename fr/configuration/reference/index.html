@@ -4366,7 +4366,7 @@
 <div class="language-toml highlight"><pre><span></span><code><span id="__span-0-1"><a id="__codelineno-0-1" name="__codelineno-0-1" href="#__codelineno-0-1"></a><span class="k">[cbo]</span>
 </span><span id="__span-0-2"><a id="__codelineno-0-2" name="__codelineno-0-2" href="#__codelineno-0-2"></a><span class="n">ignore_names</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="p">[</span><span class="s2">"QObject"</span><span class="p">,</span><span class="w"> </span><span class="s2">"PySide6.QtCore.Signal"</span><span class="p">,</span><span class="w"> </span><span class="s2">"pydantic.*"</span><span class="p">]</span>
 </span></code></pre></div>
-<p>Un nom sans point correspond à une classe de ce nom, quel que soit son module. Un nom avec des points correspond au chemin d'import complet. <code>*</code> remplace n'importe quels caractères dans les deux cas.</p>
+<p>Un nom sans point correspond à une classe de ce nom, quel que soit son module. Un nom avec des points correspond au chemin d'import complet. <code>*</code> remplace n'importe quels caractères dans les deux cas. Pour un import relatif, utilisez le chemin tel qu'il est écrit, sans les points initiaux : <code>base.Helper</code> pour <code>from .base import Helper</code>.</p>
 <hr />
 <h2 id="lcom"><code>[lcom]</code><a class="headerlink" href="#lcom" title="Permanent link">&para;</a></h2>
 <p>Lack of Cohesion of Methods (LCOM4).</p>
