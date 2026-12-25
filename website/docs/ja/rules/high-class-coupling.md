@@ -88,6 +88,7 @@ class OrderService:
 | [`cbo.min_cbo`](../configuration/reference.md#cbo) | `0` | 結合度がこの値未満のクラスはレポートから除外されます。 |
 | [`cbo.include_builtins`](../configuration/reference.md#cbo) | `false` | 組み込み型（`list`、`dict`、`Exception` など）を依存としてカウントします。 |
 | [`cbo.include_imports`](../configuration/reference.md#cbo) | `true` | `import` 文を通じてのみ到達するクラスをカウントします。標準ライブラリのクラスは常にカウントしません。 |
+| [`cbo.ignore_names`](../configuration/reference.md#cbo) | `[]` | カウントから除外するクラス。名前（`QObject`）またはインポートパス（`PySide6.*`）で指定します。 |
 
 ## 参照
 

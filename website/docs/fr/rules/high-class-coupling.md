@@ -88,6 +88,7 @@ Si une classe a réellement besoin de nombreux collaborateurs, scindez-la par re
 | [`cbo.min_cbo`](../configuration/reference.md#cbo) | `0` | Les classes dont le couplage est inférieur à cette valeur sont omises du rapport. |
 | [`cbo.include_builtins`](../configuration/reference.md#cbo) | `false` | Compter les types intégrés (`list`, `dict`, `Exception`, …) comme dépendances. |
 | [`cbo.include_imports`](../configuration/reference.md#cbo) | `true` | Compter les classes atteintes uniquement via des instructions `import`. Les classes de la bibliothèque standard ne sont jamais comptées. |
+| [`cbo.ignore_names`](../configuration/reference.md#cbo) | `[]` | Classes à exclure du compte, par nom (`QObject`) ou par chemin d'import (`PySide6.*`). |
 
 ## Références
 

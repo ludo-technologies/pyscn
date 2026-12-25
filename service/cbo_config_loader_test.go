@@ -3,6 +3,7 @@ package service
 import (
 	"os"
 	"path/filepath"
+	"slices"
 	"testing"
 
 	"github.com/ludo-technologies/pyscn/domain"
@@ -22,6 +23,7 @@ show_zeros = true
 include_builtins = true
 include_imports = false
 group_namespace_imports = false
+ignore_names = ["QObject"]
 `
 	configPath := filepath.Join(tempDir, ".pyscn.toml")
 	if err := os.WriteFile(configPath, []byte(configContent), 0644); err != nil {
@@ -36,6 +38,9 @@ group_namespace_imports = false
 	}
 
 	// Verify CBO settings were loaded and converted correctly
+	if !slices.Equal(req.IgnoreNames, []string{"QObject"}) {
+		t.Errorf("Expected IgnoreNames [QObject], got %v", req.IgnoreNames)
+	}
 	if req.LowThreshold != 5 {
 		t.Errorf("Expected LowThreshold 5, got %d", req.LowThreshold)
 	}

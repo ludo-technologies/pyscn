@@ -449,6 +449,7 @@ func (s *CBOServiceImpl) buildCBOOptions(req domain.CBORequest) *analyzer.CBOOpt
 		GroupNamespaceImports: domain.BoolValue(req.GroupNamespaceImports, true),
 		PublicClassesOnly:     false, // Could add this to domain.CBORequest later
 		ExcludePatterns:       req.ExcludePatterns,
+		IgnoreNames:           req.IgnoreNames,
 		LowThreshold:          req.LowThreshold,
 		MediumThreshold:       req.MediumThreshold,
 	}
@@ -465,6 +466,7 @@ func (s *CBOServiceImpl) buildConfigForResponse(req domain.CBORequest) interface
 		"include_builtins":        domain.BoolValue(req.IncludeBuiltins, false),
 		"include_imports":         domain.BoolValue(req.IncludeImports, true),
 		"group_namespace_imports": domain.BoolValue(req.GroupNamespaceImports, true),
+		"ignore_names":            req.IgnoreNames,
 		"output_format":           req.OutputFormat,
 		"sort_by":                 req.SortBy,
 	}

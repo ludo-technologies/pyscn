@@ -144,6 +144,16 @@
 | `show_zeros`       | bool | `false` | 包含 CBO 为 0 的类。 |
 | `include_builtins` | bool | `false` | 将 `list`/`dict`/`str` 计为依赖项。 |
 | `include_imports`  | bool | `true`  | 将导入的模块引用计为依赖项。 |
+| `ignore_names`     | string[] | `[]` | 不计入耦合度的类。见下文。 |
+
+`ignore_names` 用于框架要求必须使用的类：
+
+```toml
+[cbo]
+ignore_names = ["QObject", "PySide6.QtCore.Signal", "pydantic.*"]
+```
+
+不带点的名称匹配任意模块中的同名类，带点的名称匹配完整的导入路径。两种写法中 `*` 都匹配任意字符。
 
 ---
 

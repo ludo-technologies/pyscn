@@ -580,6 +580,7 @@ func TestCBOService_BuildCBOOptions(t *testing.T) {
 		IncludeImports:        domain.BoolPtr(false),
 		GroupNamespaceImports: domain.BoolPtr(false),
 		ExcludePatterns:       []string{"test_*.py"},
+		IgnoreNames:           []string{"QObject"},
 		LowThreshold:          3,
 		MediumThreshold:       8,
 	}
@@ -592,6 +593,7 @@ func TestCBOService_BuildCBOOptions(t *testing.T) {
 	assert.Equal(t, false, options.GroupNamespaceImports)
 	assert.Equal(t, false, options.PublicClassesOnly)
 	assert.Equal(t, []string{"test_*.py"}, options.ExcludePatterns)
+	assert.Equal(t, []string{"QObject"}, options.IgnoreNames)
 	assert.Equal(t, 3, options.LowThreshold)
 	assert.Equal(t, 8, options.MediumThreshold)
 }

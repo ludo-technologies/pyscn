@@ -179,6 +179,16 @@ Coupling Between Objects (class coupling).
 | `show_zeros`       | bool | `false` | Include classes with CBO = 0. |
 | `include_builtins` | bool | `false` | Count `list`/`dict`/`str` as dependencies. |
 | `include_imports`  | bool | `true`  | Count imported module references. |
+| `ignore_names`     | string[] | `[]` | Classes to leave out of the count. See below. |
+
+`ignore_names` is for classes a framework makes you use:
+
+```toml
+[cbo]
+ignore_names = ["QObject", "PySide6.QtCore.Signal", "pydantic.*"]
+```
+
+A name without a dot matches a class of that name from any module. A name with dots matches the full import path. `*` matches any characters in both.
 
 ---
 

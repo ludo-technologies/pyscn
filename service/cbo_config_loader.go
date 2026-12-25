@@ -98,6 +98,7 @@ func (cl *CBOConfigurationLoaderImpl) MergeConfig(base *domain.CBORequest, overr
 	// Array values
 	merged.IncludePatterns = config.MergeSlice(merged.IncludePatterns, override.IncludePatterns)
 	merged.ExcludePatterns = config.MergeSlice(merged.ExcludePatterns, override.ExcludePatterns)
+	merged.IgnoreNames = config.MergeSlice(merged.IgnoreNames, override.IgnoreNames)
 
 	return &merged
 }
@@ -115,6 +116,7 @@ func (cl *CBOConfigurationLoaderImpl) configToRequest(pyscnCfg *config.PyscnConf
 			IncludeBuiltins:       domain.BoolPtr(false),
 			IncludeImports:        domain.BoolPtr(true),
 			GroupNamespaceImports: domain.BoolPtr(true),
+			IgnoreNames:           []string{},
 			SortBy:                domain.SortByComplexity,
 			OutputFormat:          domain.OutputFormatText,
 			Recursive:             domain.BoolPtr(true),
@@ -134,6 +136,7 @@ func (cl *CBOConfigurationLoaderImpl) configToRequest(pyscnCfg *config.PyscnConf
 		IncludeBuiltins:       pyscnCfg.CboIncludeBuiltins,
 		IncludeImports:        pyscnCfg.CboIncludeImports,
 		GroupNamespaceImports: pyscnCfg.CboGroupNamespaceImports,
+		IgnoreNames:           pyscnCfg.CboIgnoreNames,
 		SortBy:                domain.SortByComplexity, // Default, can be overridden
 		Recursive:             pyscnCfg.AnalysisRecursive,
 		IncludePatterns:       pyscnCfg.AnalysisIncludePatterns,

@@ -144,6 +144,16 @@ Coupling Between Objects (couplage entre classes).
 | `show_zeros`       | bool | `false` | Inclut les classes avec CBO = 0. |
 | `include_builtins` | bool | `false` | Compte `list`/`dict`/`str` comme des dépendances. |
 | `include_imports`  | bool | `true`  | Compte les références aux modules importés. |
+| `ignore_names`     | string[] | `[]` | Classes à exclure du compte. Voir ci-dessous. |
+
+`ignore_names` sert aux classes qu'un framework impose d'utiliser :
+
+```toml
+[cbo]
+ignore_names = ["QObject", "PySide6.QtCore.Signal", "pydantic.*"]
+```
+
+Un nom sans point correspond à une classe de ce nom, quel que soit son module. Un nom avec des points correspond au chemin d'import complet. `*` remplace n'importe quels caractères dans les deux cas.
 
 ---
 
