@@ -153,7 +153,7 @@ Coupling Between Objects (couplage entre classes).
 ignore_names = ["QObject", "PySide6.QtCore.Signal", "pydantic.*"]
 ```
 
-Un nom sans point correspond à une classe de ce nom, quel que soit son module. Un nom avec des points correspond au chemin d'import complet. `*` remplace n'importe quels caractères dans les deux cas.
+Un nom sans point correspond à une classe de ce nom, quel que soit son module. Un nom avec des points correspond au chemin d'import complet. `*` remplace n'importe quels caractères dans les deux cas. Pour un import relatif, utilisez le chemin tel qu'il est écrit, sans les points initiaux : `base.Helper` pour `from .base import Helper`.
 
 ---
 

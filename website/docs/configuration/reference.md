@@ -188,7 +188,7 @@ Coupling Between Objects (class coupling).
 ignore_names = ["QObject", "PySide6.QtCore.Signal", "pydantic.*"]
 ```
 
-A name without a dot matches a class of that name from any module. A name with dots matches the full import path. `*` matches any characters in both.
+A name without a dot matches a class of that name from any module. A name with dots matches the full import path. `*` matches any characters in both. For a relative import, use the path as written without the leading dots: `base.Helper` for `from .base import Helper`.
 
 ---
 
