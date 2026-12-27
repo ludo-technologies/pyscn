@@ -2,6 +2,17 @@
 
 ## [Unreleased]
 
+## [1.35.0] - 2026-12-27
+
+### Added
+- Add `ignore_names` to leave classes out of the CBO count (#914)
+
+### Fixed
+- Honor `show_content` in the top-level clones list (#912)
+
+### Documentation
+- Explain how CBO `ignore_names` matches relative imports (#915)
+
 ## [1.34.0] - 2026-12-22
 
 ### Added
