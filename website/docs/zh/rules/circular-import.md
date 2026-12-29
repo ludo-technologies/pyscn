@@ -82,6 +82,13 @@ class Invoice:
     def __init__(self, order: "Order"): ...
 ```
 
+如果导入在运行时需要，但在模块加载时不需要，Python 3.15 及以上版本可以使用 `lazy` 关键字（[PEP 810](https://peps.python.org/pep-0810/)）延迟导入。pyscn 仍将其计为依赖，但不会视为循环：
+
+```python
+# myapp/billing.py
+lazy from myapp.orders import Order
+```
+
 ## 选项
 
 | 选项 | 默认值 | 描述 |

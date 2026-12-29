@@ -659,6 +659,7 @@ func (b *ASTBuilder) buildAssertStatement(tsNode *sitter.Node) *Node {
 func (b *ASTBuilder) buildImportStatement(tsNode *sitter.Node) *Node {
 	node := NewNode(NodeImport)
 	node.Location = b.getLocation(tsNode)
+	b.markLazyImport(node, tsNode)
 
 	// Tree-sitter uses "name" field for import names
 	childCount := int(tsNode.ChildCount())
@@ -686,10 +687,24 @@ func (b *ASTBuilder) buildImportStatement(tsNode *sitter.Node) *Node {
 	return node
 }
 
+// markLazyImport flags the import node when the PEP 810 `lazy` keyword precedes
+// it, and extends its location to start at the keyword.
+func (b *ASTBuilder) markLazyImport(node *Node, tsNode *sitter.Node) {
+	keyword := lazyKeywordBefore(tsNode, b.source)
+	if keyword == nil {
+		return
+	}
+	node.IsLazy = true
+	start := b.getLocation(keyword)
+	node.Location.StartLine = start.StartLine
+	node.Location.StartCol = start.StartCol
+}
+
 // buildImportFromStatement builds an import from statement node
 func (b *ASTBuilder) buildImportFromStatement(tsNode *sitter.Node) *Node {
 	node := NewNode(NodeImportFrom)
 	node.Location = b.getLocation(tsNode)
+	b.markLazyImport(node, tsNode)
 
 	// Count leading dots for relative imports
 	text := b.getNodeText(tsNode)
@@ -2102,7 +2117,7 @@ func (b *ASTBuilder) getFirstChildByType(tsNode *sitter.Node, childType string) 
 // isTrivia checks if a node is trivia (comments, whitespace)
 func (b *ASTBuilder) isTrivia(tsNode *sitter.Node) bool {
 	nodeType := tsNode.Type()
-	return nodeType == "comment" || nodeType == "line_continuation"
+	return nodeType == "comment" || nodeType == "line_continuation" || isLazyKeyword(tsNode, b.source)
 }
 
 // isComparisonOperator checks if a node is a comparison operator

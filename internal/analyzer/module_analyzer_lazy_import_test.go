@@ -248,3 +248,52 @@ class B:
 		t.Errorf("expected a load-time cycle because both modules import each other at module level")
 	}
 }
+
+// TestLazyKeywordBreaksLoadTimeCycle verifies that a PEP 810 `lazy` import is
+// kept as a dependency but does not close a load-time cycle, while the same
+// import without the keyword does.
+func TestLazyKeywordBreaksLoadTimeCycle(t *testing.T) {
+	for _, tt := range []struct {
+		name      string
+		backEdge  string
+		wantCycle bool
+	}{
+		{"lazy from import", "lazy from foo.a import use\n", false},
+		{"lazy import", "lazy import foo.a\n", false},
+		{"eager import", "from foo.a import use\n", true},
+	} {
+		t.Run(tt.name, func(t *testing.T) {
+			tmpDir := t.TempDir()
+			pkgDir := filepath.Join(tmpDir, "foo")
+			if err := os.MkdirAll(pkgDir, 0755); err != nil {
+				t.Fatalf("Failed to create package dir: %v", err)
+			}
+			for name, content := range map[string]string{
+				"__init__.py": "",
+				"a.py":        "from foo.b import B\n",
+				"b.py":        tt.backEdge,
+			} {
+				if err := os.WriteFile(filepath.Join(pkgDir, name), []byte(content), 0644); err != nil {
+					t.Fatalf("Failed to write %s: %v", name, err)
+				}
+			}
+
+			analyzer, err := NewModuleAnalyzer(&ModuleAnalysisOptions{ProjectRoot: tmpDir})
+			if err != nil {
+				t.Fatalf("Failed to create module analyzer: %v", err)
+			}
+			graph, err := analyzer.AnalyzeProject()
+			if err != nil {
+				t.Fatalf("Failed to analyze project: %v", err)
+			}
+
+			if !graph.Nodes["foo.b"].Dependencies["foo.a"] {
+				t.Errorf("foo.b -> foo.a edge should be present")
+			}
+			result := NewCircularDependencyDetector(graph).DetectCircularDependencies()
+			if result.HasCircularDependencies != tt.wantCycle {
+				t.Errorf("HasCircularDependencies = %t, want %t", result.HasCircularDependencies, tt.wantCycle)
+			}
+		})
+	}
+}

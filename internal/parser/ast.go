@@ -139,6 +139,7 @@ type Node struct {
 	Module    string   // For imports
 	Names     []string // For imports
 	Level     int      // For relative imports
+	IsLazy    bool     // For imports with the PEP 810 `lazy` keyword
 }
 
 // CloneNode returns an independent copy of an AST while preserving shared

@@ -59,6 +59,10 @@ func invalidInPython3(tsNode *sitter.Node, source []byte) string {
 		}
 	case "integer":
 		return invalidPython3Integer(tsNode.Content(source))
+	case "ERROR":
+		if isLazyKeyword(tsNode, source) {
+			return invalidLazyImport(tsNode)
+		}
 	}
 	return ""
 }
@@ -163,6 +167,77 @@ func exceptHeaderTokens(clause *sitter.Node) []*sitter.Node {
 		}
 	}
 	return tokens
+}
+
+// isLazyKeyword reports whether the ERROR node is the soft keyword of a PEP 810
+// lazy import (`lazy import a`, `lazy from a import b`). The tree-sitter grammar
+// does not know the keyword, so it parses the import normally and leaves `lazy`
+// in an ERROR node directly in front of it.
+func isLazyKeyword(tsNode *sitter.Node, source []byte) bool {
+	return tsNode.IsError() && tsNode.ChildCount() == 1 &&
+		tsNode.Child(0).Type() == "identifier" && tsNode.Content(source) == "lazy" &&
+		importAfterLazy(tsNode) != nil
+}
+
+// importAfterLazy returns the import statement directly after the ERROR node, or
+// nil when something else follows. In front of the first statement of a block,
+// the grammar places the ERROR node before the block instead of inside it.
+func importAfterLazy(errNode *sitter.Node) *sitter.Node {
+	next := errNode.NextSibling()
+	for next != nil && next.Type() == "line_continuation" {
+		next = next.NextSibling()
+	}
+	if next != nil && next.Type() == "block" {
+		next = next.Child(0)
+	}
+	if next == nil {
+		return nil
+	}
+	switch next.Type() {
+	case "import_statement", "import_from_statement", "future_import_statement":
+		return next
+	}
+	return nil
+}
+
+// lazyKeywordBefore returns the `lazy` keyword node of the import statement, or
+// nil when the import is eager. It is the inverse of importAfterLazy.
+func lazyKeywordBefore(importNode *sitter.Node, source []byte) *sitter.Node {
+	prev := importNode.PrevSibling()
+	if parent := importNode.Parent(); prev == nil && parent != nil && parent.Type() == "block" {
+		prev = parent.PrevSibling()
+	}
+	for prev != nil && prev.Type() == "line_continuation" {
+		prev = prev.PrevSibling()
+	}
+	if prev != nil && isLazyKeyword(prev, source) {
+		return prev
+	}
+	return nil
+}
+
+// invalidLazyImport reports why Python rejects the lazy import introduced by the
+// keyword node, or an empty string when it is accepted. PEP 810 allows the
+// keyword only at module level, outside try statements.
+func invalidLazyImport(keyword *sitter.Node) string {
+	importNode := importAfterLazy(keyword)
+	if importNode.Type() == "future_import_statement" {
+		return "a lazy __future__ import"
+	}
+	if firstChildOfType(importNode, "wildcard_import") != nil {
+		return "a lazy wildcard import"
+	}
+	for parent := keyword.Parent(); parent != nil; parent = parent.Parent() {
+		switch parent.Type() {
+		case "function_definition":
+			return "a lazy import inside a function"
+		case "class_definition":
+			return "a lazy import inside a class"
+		case "try_statement":
+			return "a lazy import inside a try statement"
+		}
+	}
+	return ""
 }
 
 // isParameterPosition reports whether tsNode is a function or lambda parameter

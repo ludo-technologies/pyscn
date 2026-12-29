@@ -82,6 +82,13 @@ class Invoice:
     def __init__(self, order: "Order"): ...
 ```
 
+インポートが実行時には必要でも、モジュールの読み込み時には不要な場合、Python 3.15 以降では `lazy` キーワード（[PEP 810](https://peps.python.org/pep-0810/)）で遅延できます。pyscn はこれを依存関係として数えますが、循環とは見なしません:
+
+```python
+# myapp/billing.py
+lazy from myapp.orders import Order
+```
+
 ## オプション
 
 | オプション | デフォルト | 説明 |

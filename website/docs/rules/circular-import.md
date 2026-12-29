@@ -82,6 +82,13 @@ class Invoice:
     def __init__(self, order: "Order"): ...
 ```
 
+If the import is needed at runtime but not while the module loads, Python 3.15 and later can defer it with the `lazy` keyword ([PEP 810](https://peps.python.org/pep-0810/)). pyscn still counts it as a dependency, but it does not form a cycle:
+
+```python
+# myapp/billing.py
+lazy from myapp.orders import Order
+```
+
 ## Options
 
 | Option | Default | Description |
