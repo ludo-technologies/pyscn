@@ -579,7 +579,7 @@ func isPublicName(name string) bool {
 
 func (ma *ModuleAnalyzer) importsFromNode(node *parser.Node) []*ImportInfo {
 	isTypeChecking := ma.isInTypeCheckingBlock(node)
-	isLazy := ma.isInFunctionScope(node) || ma.isInMainGuard(node)
+	isLazy := node.IsLazy || ma.isInFunctionScope(node) || ma.isInMainGuard(node)
 
 	switch node.Type {
 	case parser.NodeImport:
