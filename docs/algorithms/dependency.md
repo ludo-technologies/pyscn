@@ -151,7 +151,7 @@ When an `__init__.py` file imports from its own submodules (a standard Python re
 
 ### Tarjan's Strongly Connected Components
 
-Circular dependency detection uses **Tarjan's algorithm** from `polyscan/core/graph` to find all strongly connected components (SCCs) in the dependency graph. An SCC with more than one node represents a circular dependency. pyscn supplies a load-time graph view that excludes lazy function-body imports, then enriches each core SCC with Python-specific dependency chains, severity, and descriptions.
+Circular dependency detection uses **Tarjan's algorithm** from `polyscan/core/graph` to find all strongly connected components (SCCs) in the dependency graph. An SCC with more than one node represents a circular dependency. pyscn supplies a load-time graph view that excludes lazy imports (imports in a function body and Python 3.15 `lazy` imports), then enriches each core SCC with Python-specific dependency chains, severity, and descriptions.
 
 The algorithm runs in O(V + E) time where V is the number of modules and E is the number of edges.
 
@@ -216,7 +216,7 @@ The system generates actionable refactoring suggestions:
 ## Dependency Depth Analysis
 
 Dependency depth measures the length of the longest chain of load-time
-dependencies starting from any module. Lazy function and method imports remain
+dependencies starting from any module. Lazy imports remain
 part of coupling, dependency-matrix, and architecture analysis, but are excluded
 from topology because they cannot form module-load cycles.
 
