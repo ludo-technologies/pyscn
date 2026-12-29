@@ -3531,6 +3531,10 @@
 </span><span id="__span-5-8"><a id="__codelineno-5-8" name="__codelineno-5-8" href="#__codelineno-5-8"></a><span class="k">class</span><span class="w"> </span><span class="nc">Invoice</span><span class="p">:</span>
 </span><span id="__span-5-9"><a id="__codelineno-5-9" name="__codelineno-5-9" href="#__codelineno-5-9"></a>    <span class="k">def</span><span class="w"> </span><span class="fm">__init__</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">order</span><span class="p">:</span> <span class="s2">"Order"</span><span class="p">):</span> <span class="o">...</span>
 </span></code></pre></div>
+<p>如果导入在运行时需要，但在模块加载时不需要，Python 3.15 及以上版本可以使用 <code>lazy</code> 关键字（<a href="https://peps.python.org/pep-0810/">PEP 810</a>）延迟导入。pyscn 仍将其计为依赖，但不会视为循环：</p>
+<div class="language-python highlight"><pre><span></span><code><span id="__span-6-1"><a id="__codelineno-6-1" name="__codelineno-6-1" href="#__codelineno-6-1"></a><span class="c1"># myapp/billing.py</span>
+</span><span id="__span-6-2"><a id="__codelineno-6-2" name="__codelineno-6-2" href="#__codelineno-6-2"></a><span class="kn">lazy</span><span class="w"> </span><span class="kn">from</span><span class="w"> </span><span class="nn">myapp.orders</span><span class="w"> </span><span class="kn">import</span> <span class="n">Order</span>
+</span></code></pre></div>
 <h2 id="_5">选项<a class="headerlink" href="#_5" title="Permanent link">&para;</a></h2>
 <table>
 <thead>
