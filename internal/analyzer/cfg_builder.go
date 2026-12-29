@@ -65,6 +65,7 @@ type loopContext struct {
 	exitBlock   *BasicBlock // Loop exit point
 	elseBlock   *BasicBlock // Loop else clause (optional)
 	loopType    string      // "for" or "while"
+	tryDepth    int         // Number of try blocks already open around the loop
 }
 
 // exceptionContext tracks the context of a try block for exception handling
@@ -332,19 +333,11 @@ func (b *CFGBuilder) processStatement(stmt *parser.Node) {
 		return
 	}
 
-	// Handle structural markers that aren't actual executable statements
-	// Note: else_clause and elif_clause should only appear in Orelse of if statements,
-	// not as standalone statements. If they appear here, it's likely an error in the AST.
+	// Handle structural markers that aren't actual executable statements.
+	// The parser keeps the else of a for/while loop wrapped in an else_clause.
 	if stmt.Type == parser.NodeElseClause {
-		// Log this as unexpected but try to handle gracefully
-		b.logError("unexpected else_clause as standalone statement")
-		// Try to process the block contents if they exist
-		for _, child := range stmt.Children {
-			if child != nil && child.Type == parser.NodeBlock {
-				for _, blockStmt := range child.Body {
-					b.processStatement(blockStmt)
-				}
-			}
+		for _, bodyStmt := range stmt.Body {
+			b.processStatement(bodyStmt)
 		}
 		return
 	}
@@ -761,9 +754,9 @@ func (b *CFGBuilder) processForStatement(stmt *parser.Node) {
 		exitBlock:   exitBlock,
 		elseBlock:   elseBlock,
 		loopType:    "for",
+		tryDepth:    len(b.exceptionStack),
 	}
 	b.pushLoopContext(loopCtx)
-	defer b.popLoopContext()
 
 	// Connect header to body (loop condition true - has more items)
 	b.cfg.ConnectBlocks(headerBlock, bodyBlock, EdgeCondTrue)
@@ -785,6 +778,9 @@ func (b *CFGBuilder) processForStatement(stmt *parser.Node) {
 	if !b.hasSuccessor(b.currentBlock, b.cfg.Exit) {
 		b.cfg.ConnectBlocks(b.currentBlock, headerBlock, EdgeLoop)
 	}
+
+	// A break or continue in the else clause belongs to the enclosing loop
+	b.popLoopContext()
 
 	// Process else clause if present
 	if elseBlock != nil {
@@ -829,9 +825,9 @@ func (b *CFGBuilder) processWhileStatement(stmt *parser.Node) {
 		exitBlock:   exitBlock,
 		elseBlock:   elseBlock,
 		loopType:    "while",
+		tryDepth:    len(b.exceptionStack),
 	}
 	b.pushLoopContext(loopCtx)
-	defer b.popLoopContext()
 
 	// Connect header to body (condition true)
 	b.cfg.ConnectBlocks(headerBlock, bodyBlock, EdgeCondTrue)
@@ -853,6 +849,9 @@ func (b *CFGBuilder) processWhileStatement(stmt *parser.Node) {
 	if !b.hasSuccessor(b.currentBlock, b.cfg.Exit) {
 		b.cfg.ConnectBlocks(b.currentBlock, headerBlock, EdgeLoop)
 	}
+
+	// A break or continue in the else clause belongs to the enclosing loop
+	b.popLoopContext()
 
 	// Process else clause if present
 	if elseBlock != nil {
@@ -886,9 +885,10 @@ func (b *CFGBuilder) processBreakStatement(stmt *parser.Node) {
 	// Find the next finally block that needs to execute before this break completes.
 	// Walk the exception stack from innermost to outermost, skipping any finally
 	// blocks we're currently processing (to avoid self-loops), until we find the first
-	// enclosing finally block that hasn't been entered yet.
+	// enclosing finally block that hasn't been entered yet. A try around the loop is
+	// not left, so its finally does not count.
 	var targetFinallyBlock *BasicBlock
-	for i := len(b.exceptionStack) - 1; i >= 0; i-- {
+	for i := len(b.exceptionStack) - 1; i >= loopCtx.tryDepth; i-- {
 		exceptionCtx := b.exceptionStack[i]
 		// Skip if currently processing this finally block (break is inside finally)
 		if exceptionCtx.processingFinally {
@@ -929,9 +929,10 @@ func (b *CFGBuilder) processContinueStatement(stmt *parser.Node) {
 	// Find the next finally block that needs to execute before this continue completes.
 	// Walk the exception stack from innermost to outermost, skipping any finally
 	// blocks we're currently processing (to avoid self-loops), until we find the first
-	// enclosing finally block that hasn't been entered yet.
+	// enclosing finally block that hasn't been entered yet. A try around the loop is
+	// not left, so its finally does not count.
 	var targetFinallyBlock *BasicBlock
-	for i := len(b.exceptionStack) - 1; i >= 0; i-- {
+	for i := len(b.exceptionStack) - 1; i >= loopCtx.tryDepth; i-- {
 		exceptionCtx := b.exceptionStack[i]
 		// Skip if currently processing this finally block (continue is inside finally)
 		if exceptionCtx.processingFinally {
@@ -1120,14 +1121,22 @@ func (b *CFGBuilder) processTryStatement(stmt *parser.Node) {
 		}
 
 		// Break/Continue propagation: if this finally is inside a loop,
-		// connect to the next outer finally or to the loop exit/header.
+		// connect to the next outer finally in that loop or to the loop exit/header.
 		if len(b.loopStack) > 0 {
 			loopCtx := b.loopStack[len(b.loopStack)-1]
 
+			var nextFinallyInLoop *BasicBlock
+			for i := len(b.exceptionStack) - 2; i >= loopCtx.tryDepth; i-- {
+				if b.exceptionStack[i].finallyBlock != nil {
+					nextFinallyInLoop = b.exceptionStack[i].finallyBlock
+					break
+				}
+			}
+
 			// Break propagation
-			if nextOuterFinally != nil {
-				if !b.hasSuccessor(finallyBlock, nextOuterFinally) {
-					b.cfg.ConnectBlocks(finallyBlock, nextOuterFinally, EdgeBreak)
+			if nextFinallyInLoop != nil {
+				if !b.hasSuccessor(finallyBlock, nextFinallyInLoop) {
+					b.cfg.ConnectBlocks(finallyBlock, nextFinallyInLoop, EdgeBreak)
 				}
 			} else {
 				if !b.hasSuccessor(finallyBlock, loopCtx.exitBlock) {
@@ -1136,9 +1145,9 @@ func (b *CFGBuilder) processTryStatement(stmt *parser.Node) {
 			}
 
 			// Continue propagation
-			if nextOuterFinally != nil {
-				if !b.hasSuccessor(finallyBlock, nextOuterFinally) {
-					b.cfg.ConnectBlocks(finallyBlock, nextOuterFinally, EdgeContinue)
+			if nextFinallyInLoop != nil {
+				if !b.hasSuccessor(finallyBlock, nextFinallyInLoop) {
+					b.cfg.ConnectBlocks(finallyBlock, nextFinallyInLoop, EdgeContinue)
 				}
 			} else {
 				if !b.hasSuccessor(finallyBlock, loopCtx.headerBlock) {
