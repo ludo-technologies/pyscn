@@ -115,7 +115,7 @@ func isNestingNode(node *parser.Node) bool {
 	}
 
 	switch node.Type {
-	case parser.NodeIf, parser.NodeFor, parser.NodeAsyncFor, parser.NodeWhile, parser.NodeWith, parser.NodeAsyncWith, parser.NodeTry, parser.NodeMatch, parser.NodeMatchCase,
+	case parser.NodeIf, parser.NodeFor, parser.NodeAsyncFor, parser.NodeWhile, parser.NodeWith, parser.NodeAsyncWith, parser.NodeTry, parser.NodeMatch,
 		parser.NodeLambda, parser.NodeListComp, parser.NodeSetComp, parser.NodeDictComp, parser.NodeGeneratorExp:
 		// These nodes increase nesting depth
 		return true
@@ -128,6 +128,11 @@ func isNestingNode(node *parser.Node) bool {
 		// An except handler is an arm of its try, at the same level as the
 		// try, else and finally bodies. Counting it would put handler code
 		// one level deeper than its siblings (issue #891).
+		return false
+	case parser.NodeMatchCase:
+		// A case clause is an arm of its match statement, at the same level
+		// as the match itself. Counting it would inflate every match by one
+		// extra nesting level.
 		return false
 	default:
 		return false

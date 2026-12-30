@@ -531,6 +531,63 @@ func TestCalculateMaxNestingDepth_ElifChainStaysFlat(t *testing.T) {
 	}
 }
 
+func TestCalculateMaxNestingDepth_MatchCase(t *testing.T) {
+	source := `def flat_match(kind):
+    match kind:
+        case "a":
+            return 1
+        case "b" if kind:
+            return 2
+        case _:
+            return 3
+
+
+def nested_in_case(kind):
+    match kind:
+        case "a":
+            return 1
+        case "b":
+            if kind:
+                return 2
+        case _:
+            return 3
+`
+
+	p := parser.New()
+	parseResult, err := p.Parse(context.Background(), []byte(source))
+	if err != nil {
+		t.Fatalf("Failed to parse source: %v", err)
+	}
+
+	want := map[string]struct {
+		depth int
+		line  int
+	}{
+		"flat_match":     {depth: 1, line: 2},
+		"nested_in_case": {depth: 2, line: 16},
+	}
+
+	seen := 0
+	for _, stmt := range parseResult.AST.Body {
+		w, ok := want[stmt.Name]
+		if stmt.Type != parser.NodeFunctionDef || !ok {
+			continue
+		}
+		seen++
+
+		result := CalculateMaxNestingDepth(stmt)
+		if result.MaxDepth != w.depth {
+			t.Errorf("%s: expected max depth %d, got %d", stmt.Name, w.depth, result.MaxDepth)
+		}
+		if result.DeepestNestingLine != w.line {
+			t.Errorf("%s: expected deepest nesting line %d, got %d", stmt.Name, w.line, result.DeepestNestingLine)
+		}
+	}
+	if seen != len(want) {
+		t.Fatalf("Expected %d functions in parsed AST, found %d", len(want), seen)
+	}
+}
+
 func TestIsNestingNode(t *testing.T) {
 	tests := []struct {
 		name     string
@@ -543,6 +600,8 @@ func TestIsNestingNode(t *testing.T) {
 		{"With statement", parser.NodeWith, true},
 		{"Try statement", parser.NodeTry, true},
 		{"Except handler", parser.NodeExceptHandler, false},
+		{"Match statement", parser.NodeMatch, true},
+		{"Match case", parser.NodeMatchCase, false},
 		{"Lambda", parser.NodeLambda, true},
 		{"List comprehension", parser.NodeListComp, true},
 		{"Dict comprehension", parser.NodeDictComp, true},
