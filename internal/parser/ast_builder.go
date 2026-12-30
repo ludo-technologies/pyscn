@@ -506,7 +506,7 @@ func (b *ASTBuilder) buildTryStatement(tsNode *sitter.Node) *Node {
 	childCount := int(tsNode.ChildCount())
 	for i := 0; i < childCount; i++ {
 		child := tsNode.Child(i)
-		if child != nil && child.Type() == "except_clause" {
+		if child != nil && (child.Type() == "except_clause" || child.Type() == "except_group_clause") {
 			if handler := b.buildExceptHandler(child); handler != nil {
 				node.Handlers = append(node.Handlers, handler)
 			}
@@ -1959,7 +1959,7 @@ func (b *ASTBuilder) buildExceptHandler(tsNode *sitter.Node) *Node {
 			if body := b.buildNode(child); body != nil {
 				node.Body = b.extractBlockBody(body, node)
 			}
-		case "except", ":", ",":
+		case "except", "except*", ":", ",":
 		case "ERROR":
 			errChildCount := int(child.ChildCount())
 			for j := 0; j < errChildCount; j++ {
