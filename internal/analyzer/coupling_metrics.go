@@ -265,7 +265,7 @@ func isOnMainSequence(metrics *ModuleMetrics) bool {
 func modulesMatching(moduleMetrics map[string]*ModuleMetrics, match func(*ModuleMetrics) bool) []string {
 	modules := make([]string, 0)
 	for moduleName, metrics := range moduleMetrics {
-		if metrics != nil && match(metrics) {
+		if metrics != nil && !IsIsolatedModule(metrics) && match(metrics) {
 			modules = append(modules, moduleName)
 		}
 	}
