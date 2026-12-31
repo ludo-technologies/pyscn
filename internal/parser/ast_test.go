@@ -909,6 +909,144 @@ func TestYieldKeepsOperand(t *testing.T) {
 	}
 }
 
+func TestBuildTryExceptGroup(t *testing.T) {
+	tests := []struct {
+		name           string
+		source         string
+		wantHandlers   int
+		wantFirstType  NodeType
+		wantFirstNames []string
+		wantFirstAlias string
+		wantBodyCount  int
+		wantHasElse    bool
+		wantHasFinally bool
+	}{
+		{
+			name: "single except*",
+			source: `try:
+    risky()
+except* ValueError:
+    handle()
+`,
+			wantHandlers:   1,
+			wantFirstType:  NodeName,
+			wantFirstNames: []string{"ValueError"},
+			wantBodyCount:  1,
+		},
+		{
+			name: "except* with alias",
+			source: `try:
+    risky()
+except* ValueError as err:
+    handle(err)
+`,
+			wantHandlers:   1,
+			wantFirstAlias: "err",
+			wantBodyCount:  1,
+		},
+		{
+			name: "except* with tuple and alias",
+			source: `try:
+    risky()
+except* (ValueError, TypeError) as eg:
+    if eg:
+        handle(eg)
+`,
+			wantHandlers:   1,
+			wantFirstAlias: "eg",
+			wantBodyCount:  1,
+		},
+		{
+			name: "multiple except* with else and finally",
+			source: `try:
+    risky()
+except* ValueError as ve:
+    handle_v(ve)
+except* KeyError:
+    handle_k()
+else:
+    ok()
+finally:
+    cleanup()
+`,
+			wantHandlers:   2,
+			wantFirstAlias: "ve",
+			wantBodyCount:  1,
+			wantHasElse:    true,
+			wantHasFinally: true,
+		},
+		{
+			name: "except* with unparenthesized list (PEP 758)",
+			source: `try:
+    risky()
+except* ValueError, TypeError:
+    handle()
+`,
+			wantHandlers:  1,
+			wantBodyCount: 1,
+		},
+		{
+			name: "regular except unchanged",
+			source: `try:
+    risky()
+except ValueError as err:
+    handle(err)
+`,
+			wantHandlers:   1,
+			wantFirstAlias: "err",
+			wantBodyCount:  1,
+		},
+	}
+
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			result, err := New().Parse(context.Background(), []byte(tt.source))
+			if err != nil {
+				t.Fatalf("Parse() unexpected error: %v", err)
+			}
+
+			tries := result.AST.FindByType(NodeTry)
+			if len(tries) != 1 {
+				t.Fatalf("Expected 1 Try node, got %d", len(tries))
+			}
+			tryNode := tries[0]
+
+			if len(tryNode.Handlers) != tt.wantHandlers {
+				t.Fatalf("Handlers count = %d, want %d", len(tryNode.Handlers), tt.wantHandlers)
+			}
+			if tt.wantHasElse && len(tryNode.Orelse) == 0 {
+				t.Fatalf("Expected non-empty Orelse")
+			}
+			if tt.wantHasFinally && len(tryNode.Finalbody) == 0 {
+				t.Fatalf("Expected non-empty Finalbody")
+			}
+
+			h := tryNode.Handlers[0]
+			if h.Type != NodeExceptHandler {
+				t.Fatalf("Handler type = %s, want %s", h.Type, NodeExceptHandler)
+			}
+			if h.Name != tt.wantFirstAlias {
+				t.Fatalf("Handler alias = %q, want %q", h.Name, tt.wantFirstAlias)
+			}
+			if len(h.Body) != tt.wantBodyCount {
+				t.Fatalf("Handler body len = %d, want %d", len(h.Body), tt.wantBodyCount)
+			}
+			if tt.wantFirstType != "" {
+				valNode, ok := h.Value.(*Node)
+				if !ok || valNode == nil {
+					t.Fatalf("Handler Value = %#v, want *Node", h.Value)
+				}
+				if valNode.Type != tt.wantFirstType {
+					t.Fatalf("Handler Value type = %s, want %s", valNode.Type, tt.wantFirstType)
+				}
+				if got := collectNameLeaves(valNode); !equalStringSet(got, tt.wantFirstNames) {
+					t.Fatalf("Handler exception types = %v, want %v", got, tt.wantFirstNames)
+				}
+			}
+		})
+	}
+}
+
 func collectNameLeaves(n *Node) []string {
 	var out []string
 	n.WalkDeep(func(child *Node) bool {

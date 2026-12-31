@@ -343,6 +343,14 @@ func TestParseRejectsSyntaxInvalidInEveryPython3(t *testing.T) {
 			name:   "three-type exception list bound with as",
 			source: "try:\n    pass\nexcept OSError, TypeError, ValueError as e:\n    pass\n",
 		},
+		{
+			name:   "except* exception list bound with as",
+			source: "try:\n    pass\nexcept* OSError, TypeError as e:\n    pass\n",
+		},
+		{
+			name:   "except* three-type exception list bound with as",
+			source: "try:\n    pass\nexcept* OSError, TypeError, ValueError as e:\n    pass\n",
+		},
 		{"raise with argument list", "raise ValueError, 'msg'\n"},
 		{"raise with traceback", "raise ValueError, 'msg', tb\n"},
 		{"backtick repr", "x = `y`\n"},
@@ -403,6 +411,8 @@ func TestParseAcceptsValidPython3(t *testing.T) {
 		{"parenthesized exception list with as", "try:\n    pass\nexcept (OSError, TypeError) as e:\n    pass\n"},
 		{"except with as", "try:\n    pass\nexcept OSError as e:\n    pass\n"},
 		{"except group", "try:\n    pass\nexcept* OSError:\n    pass\n"},
+		{"except* unparenthesized exception list is valid since PEP 758", "try:\n    pass\nexcept* OSError, TypeError:\n    pass\n"},
+		{"except* three unparenthesized exception types", "try:\n    pass\nexcept* OSError, TypeError, ValueError:\n    pass\n"},
 		{"raise from", "raise ValueError('x') from err\n"},
 		{"raise with call arguments", "raise SomeExc(1, 2)\n"},
 		{"bare raise", "try:\n    pass\nexcept OSError:\n    raise\n"},
