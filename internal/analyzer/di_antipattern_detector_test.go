@@ -233,6 +233,125 @@ class Singleton:
 	}
 }
 
+func TestHiddenDependencyDetector_SingletonMethodAttributeAccess(t *testing.T) {
+	tests := []struct {
+		name     string
+		code     string
+		expected bool
+	}{
+		{
+			name: "cls._instance without class-level declaration",
+			code: `
+class Singleton:
+    def __new__(cls):
+        if not hasattr(cls, "_instance"):
+            cls._instance = super().__new__(cls)
+        return cls._instance
+`,
+			expected: true,
+		},
+		{
+			name: "ClassName._instance without class-level declaration",
+			code: `
+class Registry:
+    @classmethod
+    def get_instance(cls):
+        if not hasattr(Registry, "_instance"):
+            Registry._instance = Registry()
+        return Registry._instance
+`,
+			expected: true,
+		},
+		{
+			name: "cls.__instance without class-level declaration",
+			code: `
+class PrivateSingleton:
+    def __new__(cls):
+        if not hasattr(cls, "__instance"):
+            cls.__instance = super().__new__(cls)
+        return cls.__instance
+`,
+			expected: true,
+		},
+		{
+			name: "regular class without _instance attribute",
+			code: `
+class Regular:
+    @classmethod
+    def create(cls):
+        return cls._default
+`,
+			expected: false,
+		},
+		{
+			name: "self._instance is not a class-level singleton",
+			code: `
+class Wrapper:
+    def get(self):
+        return self._instance
+`,
+			expected: false,
+		},
+		{
+			name: "other._instance is not a class-level singleton",
+			code: `
+class Consumer:
+    def fetch(self, other):
+        return other._instance
+`,
+			expected: false,
+		},
+	}
+
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			p := parser.New()
+			result, err := p.Parse(context.Background(), []byte(tt.code))
+			if err != nil {
+				t.Fatalf("Parse error: %v", err)
+			}
+
+			detector := NewHiddenDependencyDetector()
+			findings := detector.Analyze(result.AST, "test.py")
+
+			singletonFindings := filterBySubtype(findings, string(domain.HiddenDepSingleton))
+			got := len(singletonFindings) > 0
+			if got != tt.expected {
+				t.Errorf("singleton detected = %v, want %v", got, tt.expected)
+			}
+		})
+	}
+}
+
+func TestHiddenDependencyDetector_SingletonNestedClassDoesNotFlagOuter(t *testing.T) {
+	code := `
+class Outer:
+    def make_helper(self):
+        class InnerSingleton:
+            @classmethod
+            def get_instance(cls):
+                if not hasattr(cls, "_instance"):
+                    cls._instance = cls()
+                return cls._instance
+        return InnerSingleton
+`
+	p := parser.New()
+	result, err := p.Parse(context.Background(), []byte(code))
+	if err != nil {
+		t.Fatalf("Parse error: %v", err)
+	}
+
+	detector := NewHiddenDependencyDetector()
+	findings := filterBySubtype(detector.Analyze(result.AST, "test.py"), string(domain.HiddenDepSingleton))
+
+	if len(findings) != 1 {
+		t.Fatalf("expected 1 singleton finding (InnerSingleton only), got %d", len(findings))
+	}
+	if findings[0].ClassName != "InnerSingleton" {
+		t.Errorf("expected singleton finding for InnerSingleton, got %q", findings[0].ClassName)
+	}
+}
+
 func TestHiddenDependencyDetector_ModuleVariableAccess(t *testing.T) {
 	code := `
 _settings = {}

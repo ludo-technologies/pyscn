@@ -314,7 +314,7 @@ func (d *HiddenDependencyDetector) hasSingletonPattern(class *parser.Node) bool 
 	// Also check for cls._instance pattern in methods
 	methods := FindClassMethods(class)
 	for _, method := range methods {
-		if d.hasClsInstanceAccess(method) {
+		if d.hasClsInstanceAccess(method, class.Name) {
 			return true
 		}
 	}
@@ -322,15 +322,35 @@ func (d *HiddenDependencyDetector) hasSingletonPattern(class *parser.Node) bool 
 	return false
 }
 
-// hasClsInstanceAccess checks if a method accesses cls._instance
-func (d *HiddenDependencyDetector) hasClsInstanceAccess(method *parser.Node) bool {
+// hasClsInstanceAccess checks if a method accesses cls._instance or ClassName._instance
+func (d *HiddenDependencyDetector) hasClsInstanceAccess(method *parser.Node, className string) bool {
 	found := false
 	method.Walk(func(node *parser.Node) bool {
+		if found || node.Type == parser.NodeClassDef {
+			return false
+		}
 		if node.Type == parser.NodeAttribute {
-			// Check for cls._instance or ClassName._instance pattern
-			if node.Left != nil && node.Left.Type == parser.NodeName {
-				if node.Right != nil && node.Right.Type == parser.NodeName {
-					if node.Right.Name == "_instance" || node.Right.Name == "__instance" {
+			// Check for cls._instance or ClassName._instance pattern.
+			// buildAttribute populates Value (object) and Name (attribute),
+			// with Left/Right kept as fallback for synthetic AST nodes.
+			var objNode *parser.Node
+			if node.Value != nil {
+				if v, ok := node.Value.(*parser.Node); ok {
+					objNode = v
+				}
+			}
+			if objNode == nil {
+				objNode = node.Left
+			}
+
+			attrName := node.Name
+			if attrName == "" && node.Right != nil && node.Right.Type == parser.NodeName {
+				attrName = node.Right.Name
+			}
+
+			if objNode != nil && objNode.Type == parser.NodeName {
+				if objNode.Name == "cls" || (className != "" && objNode.Name == className) {
+					if attrName == "_instance" || attrName == "__instance" {
 						found = true
 						return false
 					}
