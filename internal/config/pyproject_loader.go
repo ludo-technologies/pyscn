@@ -30,6 +30,7 @@ type PyprojectPyscnSection struct {
 	Dependencies   DependenciesTomlConfig   `toml:"dependencies"`
 	Communities    CommunitiesTomlConfig    `toml:"communities"`
 	Clones         ClonesConfig             `toml:"clones"`
+	MockData       MockDataTomlConfig       `toml:"mock_data"`
 	DI             DITomlConfig             `toml:"di"`
 }
 
@@ -94,6 +95,7 @@ func loadPyprojectConfigData(data []byte, filePath string) (*PyscnConfig, error)
 	mergeDependenciesSection(config, &pyproject.Tool.Pyscn.Dependencies)
 	mergeCommunitiesSection(config, &pyproject.Tool.Pyscn.Communities)
 	mergeClonesSection(config, &pyproject.Tool.Pyscn.Clones)
+	mergeMockDataSection(config, &pyproject.Tool.Pyscn.MockData)
 	mergeDISection(config, &pyproject.Tool.Pyscn.DI)
 
 	return config, nil

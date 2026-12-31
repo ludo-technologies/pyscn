@@ -1,8 +1,10 @@
 package config
 
 import (
+	"bytes"
 	"os"
 	"path/filepath"
+	"reflect"
 	"testing"
 )
 
@@ -241,5 +243,58 @@ constructor_param_threshold = 8
 	}
 	if config.DIConstructorParamThreshold != 8 {
 		t.Errorf("Expected di.constructor_param_threshold 8, got %d", config.DIConstructorParamThreshold)
+	}
+}
+
+func TestLoadMockDataFromPyprojectToml(t *testing.T) {
+	tempDir := t.TempDir()
+
+	configContent := `[tool.pyscn.mock_data]
+enabled = true
+min_severity = "error"
+sort_by = "location"
+ignore_tests = false
+keywords = ["dummy", "stub"]
+domains = ["example.test"]
+ignore_patterns = ["fixtures/*.py"]
+`
+	configPath := filepath.Join(tempDir, "pyproject.toml")
+	if err := os.WriteFile(configPath, []byte(configContent), 0644); err != nil {
+		t.Fatalf("Failed to write config file: %v", err)
+	}
+
+	var warnBuf bytes.Buffer
+	originalWriter := configWarningWriter
+	configWarningWriter = &warnBuf
+	defer func() { configWarningWriter = originalWriter }()
+
+	config, err := LoadPyprojectConfig(tempDir)
+	if err != nil {
+		t.Fatalf("Failed to load config: %v", err)
+	}
+
+	if warnBuf.Len() != 0 {
+		t.Errorf("Expected no unknown key warnings, got %q", warnBuf.String())
+	}
+	if config.MockDataEnabled == nil || !*config.MockDataEnabled {
+		t.Errorf("Expected mock_data.enabled true, got %v", config.MockDataEnabled)
+	}
+	if config.MockDataMinSeverity != "error" {
+		t.Errorf("Expected mock_data.min_severity error, got %q", config.MockDataMinSeverity)
+	}
+	if config.MockDataSortBy != "location" {
+		t.Errorf("Expected mock_data.sort_by location, got %q", config.MockDataSortBy)
+	}
+	if config.MockDataIgnoreTests == nil || *config.MockDataIgnoreTests {
+		t.Errorf("Expected mock_data.ignore_tests false, got %v", config.MockDataIgnoreTests)
+	}
+	if want := []string{"dummy", "stub"}; !reflect.DeepEqual(config.MockDataKeywords, want) {
+		t.Errorf("Expected mock_data.keywords %v, got %v", want, config.MockDataKeywords)
+	}
+	if want := []string{"example.test"}; !reflect.DeepEqual(config.MockDataDomains, want) {
+		t.Errorf("Expected mock_data.domains %v, got %v", want, config.MockDataDomains)
+	}
+	if want := []string{"fixtures/*.py"}; !reflect.DeepEqual(config.MockDataIgnorePatterns, want) {
+		t.Errorf("Expected mock_data.ignore_patterns %v, got %v", want, config.MockDataIgnorePatterns)
 	}
 }
