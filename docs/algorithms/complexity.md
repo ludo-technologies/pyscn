@@ -250,11 +250,11 @@ The following table maps Python syntax to how it affects the complexity count:
 
 In addition to cyclomatic complexity, pyscn calculates the maximum nesting depth for each execution scope via `CalculateMaxNestingDepth` (`internal/analyzer/nesting_depth.go`). This traverses the owned AST scope (not the CFG) and increments depth for each nesting construct:
 
-- `if`, `elif`, `for`, `async for`, `while`, `with`, `async with`
-- `try`, `except` handler, `match`, `case`
+- `if`, `for`, `async for`, `while`, `with`, `async with`
+- `try`, `match`
 - `lambda`, list/dict/set comprehensions, generator expressions
 
-The `else` clause does not add nesting depth (it is at the same level as the corresponding `if`/`for`/`while`).
+The arms of a statement (`elif`, `else`, `except`, `finally`, `case`) do not add nesting depth. They are at the same level as the statement they belong to.
 
 ### Function Length (SLOC)
 
