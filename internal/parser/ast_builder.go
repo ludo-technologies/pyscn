@@ -554,9 +554,7 @@ func (b *ASTBuilder) buildMatchStatement(tsNode *sitter.Node) *Node {
 	node.Location = b.getLocation(tsNode)
 
 	// Get subject
-	if subject := b.getChildByFieldName(tsNode, "subject"); subject != nil {
-		node.Test = b.buildNode(subject)
-	}
+	node.Test = b.buildOpenSequence(NodeTuple, b.getChildrenByFieldName(tsNode, "subject"))
 
 	// Get cases
 	if body := b.getChildByFieldName(tsNode, "body"); body != nil {
@@ -1126,7 +1124,7 @@ func (b *ASTBuilder) buildSubscript(tsNode *sitter.Node) *Node {
 		}
 	}
 
-	if subscript := b.getChildByFieldName(tsNode, "subscript"); subscript != nil {
+	for _, subscript := range b.getChildrenByFieldName(tsNode, "subscript") {
 		node.AddChild(b.buildNode(subscript))
 	}
 
@@ -1218,13 +1216,19 @@ func (b *ASTBuilder) buildDict(tsNode *sitter.Node) *Node {
 	childCount := int(tsNode.ChildCount())
 	for i := 0; i < childCount; i++ {
 		child := tsNode.Child(i)
-		if child != nil && child.Type() == "pair" {
+		if child == nil {
+			continue
+		}
+		switch child.Type() {
+		case "pair":
 			if key := b.getChildByFieldName(child, "key"); key != nil {
 				node.AddChild(b.buildNode(key))
 			}
 			if value := b.getChildByFieldName(child, "value"); value != nil {
 				node.AddChild(b.buildNode(value))
 			}
+		case "dictionary_splat":
+			node.AddChild(b.buildNode(child))
 		}
 	}
 
@@ -2004,8 +2008,8 @@ func (b *ASTBuilder) buildMatchCase(tsNode *sitter.Node) *Node {
 
 	if pattern := b.getChildByFieldName(tsNode, "pattern"); pattern != nil {
 		node.Test = b.buildNode(pattern)
-	} else if pattern := b.getFirstChildByType(tsNode, "case_pattern"); pattern != nil {
-		node.Test = b.buildNode(pattern)
+	} else {
+		node.Test = b.buildOpenSequence(NodeMatchSequence, b.getChildrenByType(tsNode, "case_pattern"))
 	}
 
 	if guard := b.getChildByFieldName(tsNode, "guard"); guard != nil {
@@ -2018,6 +2022,27 @@ func (b *ASTBuilder) buildMatchCase(tsNode *sitter.Node) *Node {
 		}
 	}
 
+	return node
+}
+
+// buildOpenSequence builds the operand of `match a, b:` or `case a, b:`, which
+// tree-sitter parses as sibling nodes without a tuple around them. A single
+// element is returned as is.
+func (b *ASTBuilder) buildOpenSequence(nodeType NodeType, elements []*sitter.Node) *Node {
+	if len(elements) == 0 {
+		return nil
+	}
+	if len(elements) == 1 {
+		return b.buildNode(elements[0])
+	}
+
+	node := NewNode(nodeType)
+	node.Location = b.getLocation(elements[0])
+	end := b.getLocation(elements[len(elements)-1])
+	node.Location.EndLine, node.Location.EndCol = end.EndLine, end.EndCol
+	for _, element := range elements {
+		node.AddChild(b.buildNode(element))
+	}
 	return node
 }
 
@@ -2100,6 +2125,22 @@ func (b *ASTBuilder) getChildByFieldName(tsNode *sitter.Node, fieldName string) 
 	return tsNode.ChildByFieldName(fieldName)
 }
 
+// getChildrenByFieldName gets every child with the given field name. Fields such
+// as the subscript in `x[a, b]` repeat, and ChildByFieldName only returns the
+// first one. Trivia is skipped because FieldNameForChild reports a comment with
+// the field of the sibling before it.
+func (b *ASTBuilder) getChildrenByFieldName(tsNode *sitter.Node, fieldName string) []*sitter.Node {
+	var children []*sitter.Node
+	childCount := int(tsNode.ChildCount())
+	for i := 0; i < childCount; i++ {
+		child := tsNode.Child(i)
+		if child != nil && !b.isTrivia(child) && tsNode.FieldNameForChild(i) == fieldName {
+			children = append(children, child)
+		}
+	}
+	return children
+}
+
 // hasChildOfType checks if a node has a child of a specific type
 func (b *ASTBuilder) hasChildOfType(tsNode *sitter.Node, childType string) bool {
 	childCount := int(tsNode.ChildCount())
@@ -2121,6 +2162,18 @@ func (b *ASTBuilder) getFirstChildByType(tsNode *sitter.Node, childType string) 
 		}
 	}
 	return nil
+}
+
+func (b *ASTBuilder) getChildrenByType(tsNode *sitter.Node, childType string) []*sitter.Node {
+	var children []*sitter.Node
+	childCount := int(tsNode.ChildCount())
+	for i := 0; i < childCount; i++ {
+		child := tsNode.Child(i)
+		if child != nil && child.Type() == childType {
+			children = append(children, child)
+		}
+	}
+	return children
 }
 
 // isTrivia checks if a node is trivia (comments, whitespace)

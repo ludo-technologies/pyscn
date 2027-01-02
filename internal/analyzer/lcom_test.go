@@ -568,6 +568,23 @@ class ChainCallClass:
 			expectedLCOM:  map[string]int{"ChainCallClass": 1},
 			expectedRisk:  map[string]string{"ChainCallClass": "low"},
 		},
+		{
+			name: "attributes read in a dict spread and a second index",
+			pythonCode: `
+class Table:
+    def set_header(self, key, value):
+        self.headers[key] = value
+
+    def options(self):
+        return {**self.headers, "col": self.col}
+
+    def cell(self, rows, row):
+        return rows[row, self.col]
+`,
+			expectedCount: 1,
+			expectedLCOM:  map[string]int{"Table": 1},
+			expectedRisk:  map[string]string{"Table": "low"},
+		},
 	}
 
 	p := parser.New()
