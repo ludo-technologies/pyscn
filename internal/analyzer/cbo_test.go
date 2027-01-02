@@ -2124,3 +2124,23 @@ class Passed:
 		assert.Equal(t, 1, result.CouplingCount, "unexpected CBO for %s", className)
 	}
 }
+
+func TestCBOAnalyzer_ComprehensionMultipleIfFilters(t *testing.T) {
+	pythonCode := `
+import pkg.models
+
+class FrameFilter:
+    def pick(self, items):
+        return [x for x in items if isinstance(x, pkg.models.Frame) if x.valid]
+`
+
+	ast, err := parseCode(pythonCode)
+	require.NoError(t, err)
+
+	results, err := NewCBOAnalyzer(DefaultCBOOptions()).AnalyzeClasses(ast, "filter.py")
+	require.NoError(t, err)
+	require.Len(t, results, 1)
+
+	assert.Equal(t, []string{"pkg.models.Frame"}, results[0].DependentClasses)
+	assert.Equal(t, 1, results[0].CouplingCount)
+}

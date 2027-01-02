@@ -3,6 +3,8 @@ package analyzer
 import (
 	"strings"
 	"testing"
+
+	"github.com/ludo-technologies/pyscn/internal/parser"
 )
 
 func TestCFGBuilderComprehensions(t *testing.T) {
@@ -364,27 +366,88 @@ print(filtered)
 			t.Fatalf("Failed to build CFG: %v", err)
 		}
 
-		// Multiple conditions should create multiple filter blocks
-		if cfg.Size() < 7 {
-			t.Errorf("Expected at least 7 blocks for multiple conditions, got %d", cfg.Size())
+		// Multiple conditions should create one filter block per if clause
+		if cfg.Size() < 8 {
+			t.Errorf("Expected at least 8 blocks for multiple conditions, got %d", cfg.Size())
 		}
 
-		// Check for filter blocks
-		filterCount := 0
+		// Collect comprehension blocks
+		var headerBlock, bodyBlock, appendBlock *BasicBlock
+		var filterBlocks []*BasicBlock
 		cfg.Walk(&testVisitor{
 			onBlock: func(b *BasicBlock) bool {
-				if strings.Contains(b.Label, "comp_filter") {
-					filterCount++
+				switch blockBaseLabel(b) {
+				case LabelCompHeader:
+					headerBlock = b
+				case LabelCompBody:
+					bodyBlock = b
+				case LabelCompFilter:
+					filterBlocks = append(filterBlocks, b)
+				case LabelCompAppend:
+					appendBlock = b
 				}
 				return true
 			},
 			onEdge: func(e *Edge) bool { return true },
 		})
 
-		// Note: Current implementation may combine conditions into one filter
-		// This is implementation-specific and can be adjusted
-		if filterCount < 1 {
-			t.Error("Expected at least one filter block for multiple conditions")
+		if len(filterBlocks) != 2 {
+			t.Fatalf("Expected 2 comp_filter blocks for multiple conditions, got %d", len(filterBlocks))
+		}
+		if headerBlock == nil || bodyBlock == nil || appendBlock == nil {
+			t.Fatalf("Expected comp_header, comp_body, and comp_append blocks")
+		}
+
+		findSuccessor := func(from *BasicBlock, edgeType EdgeType) *BasicBlock {
+			for _, edge := range from.Successors {
+				if edge.Type == edgeType {
+					return edge.To
+				}
+			}
+			return nil
+		}
+		containsIntConstant := func(block *BasicBlock, want int64) bool {
+			for _, raw := range block.Statements {
+				node := mustPythonNode(raw)
+				found := false
+				node.WalkDeep(func(n *parser.Node) bool {
+					if n.Type == parser.NodeConstant {
+						if v, ok := n.Value.(int64); ok && v == want {
+							found = true
+							return false
+						}
+					}
+					return true
+				})
+				if found {
+					return true
+				}
+			}
+			return false
+		}
+
+		firstFilter := findSuccessor(bodyBlock, EdgeNormal)
+		if firstFilter == nil || blockBaseLabel(firstFilter) != LabelCompFilter {
+			t.Fatalf("Expected comp_body EdgeNormal -> first comp_filter, got %v", firstFilter)
+		}
+		secondFilter := findSuccessor(firstFilter, EdgeCondTrue)
+		if secondFilter == nil || blockBaseLabel(secondFilter) != LabelCompFilter || secondFilter == firstFilter {
+			t.Fatalf("Expected first comp_filter EdgeCondTrue -> second comp_filter, got %v", secondFilter)
+		}
+		if got := findSuccessor(firstFilter, EdgeCondFalse); got != headerBlock {
+			t.Fatalf("Expected first comp_filter EdgeCondFalse -> comp_header, got %v", got)
+		}
+		if got := findSuccessor(secondFilter, EdgeCondTrue); got != appendBlock {
+			t.Fatalf("Expected second comp_filter EdgeCondTrue -> comp_append, got %v", got)
+		}
+		if got := findSuccessor(secondFilter, EdgeCondFalse); got != headerBlock {
+			t.Fatalf("Expected second comp_filter EdgeCondFalse -> comp_header, got %v", got)
+		}
+		if !containsIntConstant(firstFilter, 2) {
+			t.Errorf("Expected first comp_filter to contain condition with constant 2")
+		}
+		if !containsIntConstant(secondFilter, 3) {
+			t.Errorf("Expected second comp_filter to contain condition with constant 3")
 		}
 	})
 

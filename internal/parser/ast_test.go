@@ -869,8 +869,112 @@ func TestCallWithBareGeneratorArgument(t *testing.T) {
 	if len(args) != 1 || args[0].Type != NodeGeneratorExp {
 		t.Fatalf("Args = %v, want a single GeneratorExp", args)
 	}
-	if comps := args[0].FindByType(NodeComprehension); len(comps) != 1 || comps[0].Test == nil {
-		t.Fatalf("Expected 1 filtered comprehension clause, got %v", comps)
+	if comps := args[0].FindByType(NodeComprehension); len(comps) != 1 || len(comps[0].Children) != 1 || comps[0].Test != nil {
+		t.Fatalf("Expected 1 filtered comprehension clause in Children, got %v", comps)
+	}
+}
+
+func TestComprehensionMultipleIfFilters(t *testing.T) {
+	tests := []struct {
+		name        string
+		source      string
+		wantFilters [][][]string // per comprehension clause -> per if filter -> ordered Name leaves
+	}{
+		{
+			name:        "no filters",
+			source:      "[x for x in xs]\n",
+			wantFilters: [][][]string{nil},
+		},
+		{
+			name:        "single filter",
+			source:      "[x for x in xs if a(x)]\n",
+			wantFilters: [][][]string{{{"a", "x"}}},
+		},
+		{
+			name:        "list comp two filters",
+			source:      "[x for x in xs if a(x) if b(x)]\n",
+			wantFilters: [][][]string{{{"a", "x"}, {"b", "x"}}},
+		},
+		{
+			name:        "list comp three filters",
+			source:      "[x for x in xs if a if b if c]\n",
+			wantFilters: [][][]string{{{"a"}, {"b"}, {"c"}}},
+		},
+		{
+			name:        "dict comp two filters",
+			source:      "{k: v for k, v in items if a(k) if b(v)}\n",
+			wantFilters: [][][]string{{{"a", "k"}, {"b", "v"}}},
+		},
+		{
+			name:        "set comp two filters",
+			source:      "{x for x in xs if a(x) if b(x)}\n",
+			wantFilters: [][][]string{{{"a", "x"}, {"b", "x"}}},
+		},
+		{
+			name:        "generator expression two filters",
+			source:      "(x for x in xs if a(x) if b(x))\n",
+			wantFilters: [][][]string{{{"a", "x"}, {"b", "x"}}},
+		},
+		{
+			name:        "bare generator call argument two filters",
+			source:      "any(x for x in xs if a(x) if b(x))\n",
+			wantFilters: [][][]string{{{"a", "x"}, {"b", "x"}}},
+		},
+		{
+			name:        "multiple for clauses each with multiple filters",
+			source:      "[y for x in xs if a if b for y in x if c if d]\n",
+			wantFilters: [][][]string{{{"a"}, {"b"}}, {{"c"}, {"d"}}},
+		},
+		{
+			name:        "async for with multiple filters",
+			source:      "async def f(xs):\n    return [x async for x in xs if a(x) if b(x)]\n",
+			wantFilters: [][][]string{{{"a", "x"}, {"b", "x"}}},
+		},
+		{
+			name: "comments and line continuations between and inside filters",
+			source: "[\n" +
+				"    x\n" +
+				"    for x in xs\n" +
+				"    if  # first\n" +
+				"        a(x)\n" +
+				"    # between filters\n" +
+				"    if \\\n" +
+				"        b(x)\n" +
+				"]\n",
+			wantFilters: [][][]string{{{"a", "x"}, {"b", "x"}}},
+		},
+	}
+
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			result, err := New().Parse(context.Background(), []byte(tt.source))
+			if err != nil {
+				t.Fatalf("Parse() unexpected error: %v", err)
+			}
+
+			comps := result.AST.FindByType(NodeComprehension)
+			if len(comps) != len(tt.wantFilters) {
+				t.Fatalf("got %d comprehension clauses, want %d", len(comps), len(tt.wantFilters))
+			}
+
+			for i, comp := range comps {
+				if comp.Test != nil {
+					t.Fatalf("clause %d: Test = %v, want nil (filters belong in Children)", i, comp.Test)
+				}
+				wantClause := tt.wantFilters[i]
+				if len(comp.Children) != len(wantClause) {
+					t.Fatalf("clause %d: got %d filters in Children, want %d", i, len(comp.Children), len(wantClause))
+				}
+				for j, filter := range comp.Children {
+					if filter.Parent != comp {
+						t.Fatalf("clause %d filter %d: Parent = %p, want %p", i, j, filter.Parent, comp)
+					}
+					if got := collectNameLeaves(filter); !equalStringSet(got, wantClause[j]) {
+						t.Fatalf("clause %d filter %d: names = %v, want %v", i, j, got, wantClause[j])
+					}
+				}
+			}
+		})
 	}
 }
 
