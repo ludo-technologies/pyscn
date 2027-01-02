@@ -584,7 +584,7 @@ func (b *ASTBuilder) buildReturnStatement(tsNode *sitter.Node) *Node {
 	childCount := int(tsNode.ChildCount())
 	for i := 0; i < childCount; i++ {
 		child := tsNode.Child(i)
-		if child != nil && child.Type() != "return" {
+		if child != nil && child.Type() != "return" && !b.isTrivia(child) {
 			node.Value = b.buildNode(child)
 			break
 		}
@@ -601,7 +601,7 @@ func (b *ASTBuilder) buildDeleteStatement(tsNode *sitter.Node) *Node {
 	childCount := int(tsNode.ChildCount())
 	for i := 0; i < childCount; i++ {
 		child := tsNode.Child(i)
-		if child != nil && child.Type() != "del" {
+		if child != nil && child.Type() != "del" && !b.isTrivia(child) {
 			if target := b.buildNode(child); target != nil {
 				node.Targets = append(node.Targets, target)
 			}
@@ -619,7 +619,7 @@ func (b *ASTBuilder) buildRaiseStatement(tsNode *sitter.Node) *Node {
 	childCount := int(tsNode.ChildCount())
 	for i := 0; i < childCount; i++ {
 		child := tsNode.Child(i)
-		if child != nil && child.Type() != "raise" {
+		if child != nil && child.Type() != "raise" && !b.isTrivia(child) {
 			// First non-raise child is the exception
 			if node.Value == nil {
 				node.Value = b.buildNode(child)
@@ -642,7 +642,7 @@ func (b *ASTBuilder) buildAssertStatement(tsNode *sitter.Node) *Node {
 	argCount := 0
 	for i := 0; i < childCount; i++ {
 		child := tsNode.Child(i)
-		if child != nil && child.Type() != "assert" && child.Type() != "," {
+		if child != nil && child.Type() != "assert" && child.Type() != "," && !b.isTrivia(child) {
 			if argCount == 0 {
 				node.Test = b.buildNode(child)
 			} else {
@@ -1186,7 +1186,7 @@ func (b *ASTBuilder) buildList(tsNode *sitter.Node) *Node {
 	childCount := int(tsNode.ChildCount())
 	for i := 0; i < childCount; i++ {
 		child := tsNode.Child(i)
-		if child != nil && child.Type() != "[" && child.Type() != "]" && child.Type() != "," {
+		if child != nil && child.Type() != "[" && child.Type() != "]" && child.Type() != "," && !b.isTrivia(child) {
 			node.AddChild(b.buildNode(child))
 		}
 	}
@@ -1202,7 +1202,7 @@ func (b *ASTBuilder) buildTuple(tsNode *sitter.Node) *Node {
 	childCount := int(tsNode.ChildCount())
 	for i := 0; i < childCount; i++ {
 		child := tsNode.Child(i)
-		if child != nil && child.Type() != "(" && child.Type() != ")" && child.Type() != "," {
+		if child != nil && child.Type() != "(" && child.Type() != ")" && child.Type() != "," && !b.isTrivia(child) {
 			node.AddChild(b.buildNode(child))
 		}
 	}
@@ -1239,7 +1239,7 @@ func (b *ASTBuilder) buildSet(tsNode *sitter.Node) *Node {
 	childCount := int(tsNode.ChildCount())
 	for i := 0; i < childCount; i++ {
 		child := tsNode.Child(i)
-		if child != nil && child.Type() != "{" && child.Type() != "}" && child.Type() != "," {
+		if child != nil && child.Type() != "{" && child.Type() != "}" && child.Type() != "," && !b.isTrivia(child) {
 			node.AddChild(b.buildNode(child))
 		}
 	}
@@ -1285,18 +1285,18 @@ func (b *ASTBuilder) buildGeneratorExp(tsNode *sitter.Node) *Node {
 func (b *ASTBuilder) buildComprehension(tsNode *sitter.Node, node *Node) {
 	// Extract the body (the expression being generated)
 	childCount := int(tsNode.ChildCount())
-	if childCount > 0 {
-		firstChild := tsNode.Child(0)
-		// Skip opening bracket/brace
-		if firstChild != nil && firstChild.Type() != "[" && firstChild.Type() != "{" && firstChild.Type() != "(" {
-			node.Value = b.buildNode(firstChild)
-		} else if childCount > 1 {
-			// Body is likely the second child after opening bracket
-			bodyChild := tsNode.Child(1)
-			if bodyChild != nil && bodyChild.Type() != "for_in_clause" {
-				node.Value = b.buildNode(bodyChild)
-			}
+	for i := 0; i < childCount; i++ {
+		child := tsNode.Child(i)
+		if child == nil || b.isTrivia(child) {
+			continue
 		}
+		if child.Type() == "[" || child.Type() == "{" || child.Type() == "(" {
+			continue
+		}
+		if child.Type() != "for_in_clause" {
+			node.Value = b.buildNode(child)
+		}
+		break
 	}
 
 	// Process for_in_clauses and if_clauses
@@ -1351,7 +1351,7 @@ func (b *ASTBuilder) buildComprehension(tsNode *sitter.Node, node *Node) {
 			// Extract the condition expression
 			for j := 0; j < int(child.ChildCount()); j++ {
 				subChild := child.Child(j)
-				if subChild != nil && subChild.Type() != "if" {
+				if subChild != nil && subChild.Type() != "if" && !b.isTrivia(subChild) {
 					currentComp.Test = b.buildNode(subChild)
 					break
 				}
@@ -1392,7 +1392,7 @@ func (b *ASTBuilder) buildAwait(tsNode *sitter.Node) *Node {
 	childCount := int(tsNode.ChildCount())
 	for i := 0; i < childCount; i++ {
 		child := tsNode.Child(i)
-		if child != nil && child.Type() != "await" {
+		if child != nil && child.Type() != "await" && !b.isTrivia(child) {
 			node.Value = b.buildNode(child)
 			break
 		}
@@ -1779,7 +1779,7 @@ func (b *ASTBuilder) buildArgumentList(tsNode *sitter.Node) []*Node {
 	childCount := int(tsNode.ChildCount())
 	for i := 0; i < childCount; i++ {
 		child := tsNode.Child(i)
-		if child != nil && child.Type() != "(" && child.Type() != ")" && child.Type() != "," {
+		if child != nil && child.Type() != "(" && child.Type() != ")" && child.Type() != "," && !b.isTrivia(child) {
 			args = append(args, b.buildNode(child))
 		}
 	}
@@ -1796,6 +1796,9 @@ func (b *ASTBuilder) buildCallArguments(tsNode *sitter.Node) ([]*Node, []*Node) 
 	for i := 0; i < childCount; i++ {
 		child := tsNode.Child(i)
 		if child != nil {
+			if b.isTrivia(child) {
+				continue
+			}
 			switch child.Type() {
 			case "keyword_argument":
 				kw := NewNode(NodeKeyword)
@@ -1942,7 +1945,7 @@ func (b *ASTBuilder) buildExceptHandler(tsNode *sitter.Node) *Node {
 	childCount := int(tsNode.ChildCount())
 	for i := 0; i < childCount; i++ {
 		child := tsNode.Child(i)
-		if child == nil {
+		if child == nil || b.isTrivia(child) {
 			continue
 		}
 		switch child.Type() {
@@ -1963,7 +1966,7 @@ func (b *ASTBuilder) buildExceptHandler(tsNode *sitter.Node) *Node {
 		case "ERROR":
 			errChildCount := int(child.ChildCount())
 			for j := 0; j < errChildCount; j++ {
-				if part := child.Child(j); part != nil && part.IsNamed() {
+				if part := child.Child(j); part != nil && part.IsNamed() && !b.isTrivia(part) {
 					types = append(types, b.buildNode(part))
 				}
 			}
@@ -2032,7 +2035,7 @@ func (b *ASTBuilder) buildDecorator(tsNode *sitter.Node) *Node {
 	childCount := int(tsNode.ChildCount())
 	for i := 0; i < childCount; i++ {
 		child := tsNode.Child(i)
-		if child != nil && child.Type() != "@" {
+		if child != nil && child.Type() != "@" && !b.isTrivia(child) {
 			node.Value = b.buildNode(child)
 			break
 		}

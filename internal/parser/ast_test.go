@@ -1047,6 +1047,81 @@ except ValueError as err:
 	}
 }
 
+func TestTriviaBeforeExpression(t *testing.T) {
+	tests := []struct {
+		name     string
+		source   string
+		wantType NodeType
+		want     []string
+	}{
+		{"return", "def f():\n    return g(x)\n", NodeReturn, []string{"g", "x"}},
+		{"return line continuation", "def f():\n    return \\\n        g(x)\n", NodeReturn, []string{"g", "x"}},
+		{"bare return", "def f():\n    return\n", NodeReturn, nil},
+		{"await", "async def f():\n    await g(x)\n", NodeAwait, []string{"g", "x"}},
+		{"await line continuation", "async def f():\n    await \\\n        g(x)\n", NodeAwait, []string{"g", "x"}},
+		{"await comment", "async def f():\n    (await  # note\n        g(x))\n", NodeAwait, []string{"g", "x"}},
+		{"comprehension if", "[x for x in xs if check(x)]\n", NodeComprehension, []string{"x", "xs", "check", "x"}},
+		{"comprehension if line continuation", "[x for x in xs if \\\n    check(x)]\n", NodeComprehension, []string{"x", "xs", "check", "x"}},
+		{"comprehension if comment", "[x for x in xs if  # note\n    check(x)]\n", NodeComprehension, []string{"x", "xs", "check", "x"}},
+		{"comprehension body comment", "[\n    # note\n    g(x)\n    for x in xs\n]\n", NodeListComp, []string{"g", "x", "x", "xs"}},
+		{"decorator", "@dec\ndef f():\n    pass\n", NodeDecorator, []string{"dec"}},
+		{"decorator line continuation", "@\\\ndec\ndef f():\n    pass\n", NodeDecorator, []string{"dec"}},
+		{"assert line continuation", "assert \\\n    x, msg\n", NodeAssert, []string{"x", "msg"}},
+		{"raise line continuation", "raise \\\n    err\n", NodeRaise, []string{"err"}},
+		{"del line continuation", "del \\\n    x\n", NodeDelete, []string{"x"}},
+		{"except line continuation", "try:\n    pass\nexcept \\\n    ValueError:\n    pass\n", NodeExceptHandler, []string{"ValueError"}},
+		{"list comment", "[\n    # note\n    a,\n    b,\n]\n", NodeList, []string{"a", "b"}},
+		{"tuple comment", "(\n    # note\n    a,\n    b,\n)\n", NodeTuple, []string{"a", "b"}},
+		{"set comment", "{\n    # note\n    a,\n    b,\n}\n", NodeSet, []string{"a", "b"}},
+		{"class bases comment", "class C(\n    # note\n    Base,\n):\n    pass\n", NodeClassDef, []string{"Base"}},
+		{"call args comment", "f(\n    # note\n    a,\n    k=b,\n)\n", NodeCall, []string{"f", "a", "b"}},
+	}
+
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			result, err := New().Parse(context.Background(), []byte(tt.source))
+			if err != nil {
+				t.Fatalf("Parse() unexpected error: %v", err)
+			}
+
+			nodes := result.AST.FindByType(tt.wantType)
+			if len(nodes) != 1 {
+				t.Fatalf("Expected 1 %s, got %d", tt.wantType, len(nodes))
+			}
+			node := nodes[0]
+			if got := collectNameLeaves(node); !equalStringSet(got, tt.want) {
+				t.Fatalf("Names = %v, want %v", got, tt.want)
+			}
+			switch tt.wantType {
+			case NodeRaise:
+				if val, ok := node.Value.(*Node); !ok || val.Type != NodeName || len(node.Children) != 0 {
+					t.Fatalf("Raise Value=%v Children=%d, want Name and 0 children", node.Value, len(node.Children))
+				}
+			case NodeDelete:
+				if len(node.Targets) != 1 || node.Targets[0].Type != NodeName {
+					t.Fatalf("Delete Targets=%d, want 1 Name target", len(node.Targets))
+				}
+			case NodeExceptHandler:
+				if val, ok := node.Value.(*Node); !ok || val.Type != NodeName {
+					t.Fatalf("ExceptHandler Value=%v, want Name", node.Value)
+				}
+			case NodeList, NodeTuple, NodeSet:
+				if len(node.Children) != 2 || node.Children[0].Type != NodeName || node.Children[1].Type != NodeName {
+					t.Fatalf("%s Children=%d (first=%v), want 2 Name children", tt.wantType, len(node.Children), node.Children[0].Type)
+				}
+			case NodeClassDef:
+				if len(node.Bases) != 1 || node.Bases[0].Type != NodeName {
+					t.Fatalf("ClassDef Bases=%d (first=%v), want 1 Name base", len(node.Bases), node.Bases[0].Type)
+				}
+			case NodeCall:
+				if len(node.Args) != 1 || node.Args[0].Type != NodeName {
+					t.Fatalf("Call Args=%d (first=%v), want 1 Name arg", len(node.Args), node.Args[0].Type)
+				}
+			}
+		})
+	}
+}
+
 func collectNameLeaves(n *Node) []string {
 	var out []string
 	n.WalkDeep(func(child *Node) bool {
