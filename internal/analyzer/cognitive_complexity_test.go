@@ -1187,3 +1187,85 @@ func TestCalculateCognitiveComplexity_ModuleOwnControlFlowIsCounted(t *testing.T
 		t.Errorf("Expected cognitive complexity 1 for module (its own if counts, nested function does not), got %d", result.Total)
 	}
 }
+
+func TestCalculateCognitiveComplexity_TryElse(t *testing.T) {
+	tests := []struct {
+		name     string
+		source   string
+		expected int
+	}{
+		{
+			name: "flat else",
+			source: `def f():
+    try:
+        work()
+    except ValueError:  # +1
+        return 1
+    else:               # +1
+        return 2
+`,
+			expected: 2,
+		},
+		{
+			name: "if nested in else",
+			source: `def f(x):
+    try:
+        work()
+    except ValueError:  # +1
+        return 1
+    else:               # +1
+        if x:           # +2 (nesting=1)
+            return 2
+`,
+			expected: 4,
+		},
+		{
+			name: "else of a nested try",
+			source: `def f(x):
+    if x:                   # +1
+        try:
+            work()
+        except ValueError:  # +2 (nesting=1)
+            return 1
+        else:               # +1
+            if x > 1:       # +3 (nesting=2)
+                return 2
+`,
+			expected: 7,
+		},
+		{
+			name: "if in try body and finally stay at the try level",
+			source: `def f(x):
+    try:
+        if x:           # +1
+            work()
+    except ValueError:  # +1
+        return 1
+    finally:
+        if x:           # +1
+            close()
+`,
+			expected: 3,
+		},
+		{
+			name: "for else with the same body",
+			source: `def f(x):
+    for i in x:  # +1
+        work()
+    else:        # +1
+        if x:    # +2 (nesting=1)
+            return 2
+`,
+			expected: 4,
+		},
+	}
+
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			function := parseSource(t, tt.source).Body[0]
+			if result := CalculateCognitiveComplexity(function); result.Total != tt.expected {
+				t.Errorf("Expected cognitive complexity %d, got %d", tt.expected, result.Total)
+			}
+		})
+	}
+}
