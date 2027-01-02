@@ -1122,6 +1122,59 @@ func TestTriviaBeforeExpression(t *testing.T) {
 	}
 }
 
+func TestRepeatedOperandsAreKept(t *testing.T) {
+	tests := []struct {
+		name         string
+		source       string
+		wantType     NodeType
+		want         []string
+		wantChildren int
+	}{
+		{"dict pair", "{'k': a}\n", NodeDict, []string{"a"}, 2},
+		{"empty dict", "{}\n", NodeDict, nil, 0},
+		{"dict spread", "{**a}\n", NodeDict, []string{"a"}, 1},
+		{"dict spread between pairs", "{'k': a, **b, 'l': c}\n", NodeDict, []string{"a", "b", "c"}, 5},
+		{"dict spread of a ternary", "{**(a if b else {'k': c})}\n", NodeIfExp, []string{"a", "b", "c"}, 0},
+		{"dict spread comment", "{\n    # note\n    **a,\n}\n", NodeDict, []string{"a"}, 1},
+		{"single index", "m[a]\n", NodeSubscript, []string{"m", "a"}, 1},
+		{"two indices", "m[a, b]\n", NodeSubscript, []string{"m", "a", "b"}, 2},
+		{"index after a slice", "m[a:b, c]\n", NodeSubscript, []string{"m", "a", "b", "c"}, 2},
+		{"indices comment", "m[a,  # note\n  b]\n", NodeSubscript, []string{"m", "a", "b"}, 2},
+		{"comment after the only index", "m[\n    a  # note\n]\n", NodeSubscript, []string{"m", "a"}, 1},
+		{"comment before the comma", "m[\n    a  # note\n    , b\n]\n", NodeSubscript, []string{"m", "a", "b"}, 2},
+		{"single subject and pattern", "match a:\n    case b:\n        pass\n", NodeMatch, []string{"a", "b"}, 0},
+		{"open subject", "match a, b:\n    case c:\n        pass\n", NodeTuple, []string{"a", "b"}, 2},
+		{"open subject line continuation", "match a \\\n  , b:\n    case c:\n        pass\n", NodeTuple, []string{"a", "b"}, 2},
+		{"open pattern", "match a:\n    case b, c:\n        pass\n", NodeMatchSequence, []string{"b", "c"}, 2},
+	}
+
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			result, err := New().Parse(context.Background(), []byte(tt.source))
+			if err != nil {
+				t.Fatalf("Parse() unexpected error: %v", err)
+			}
+
+			var nodes []*Node
+			result.AST.WalkDeep(func(n *Node) bool {
+				if n.Type == tt.wantType {
+					nodes = append(nodes, n)
+				}
+				return true
+			})
+			if len(nodes) != 1 {
+				t.Fatalf("Expected 1 %s, got %d", tt.wantType, len(nodes))
+			}
+			if got := collectNameLeaves(nodes[0]); !equalStringSet(got, tt.want) {
+				t.Fatalf("Names = %v, want %v", got, tt.want)
+			}
+			if got := len(nodes[0].Children); got != tt.wantChildren {
+				t.Fatalf("Children = %d, want %d", got, tt.wantChildren)
+			}
+		})
+	}
+}
+
 func collectNameLeaves(n *Node) []string {
 	var out []string
 	n.WalkDeep(func(child *Node) bool {
