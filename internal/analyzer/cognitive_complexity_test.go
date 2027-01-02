@@ -1269,3 +1269,56 @@ func TestCalculateCognitiveComplexity_TryElse(t *testing.T) {
 		})
 	}
 }
+
+func TestCalculateCognitiveComplexity_ComprehensionMultipleIfFilters(t *testing.T) {
+	tests := []struct {
+		name     string
+		source   string
+		expected int
+	}{
+		{
+			name: "no filter",
+			source: `def f(xs):
+    return [x for x in xs]
+`,
+			expected: 0,
+		},
+		{
+			name: "single filter with bool op",
+			source: `def f(xs, a, b):
+    return [x for x in xs if a and b]
+`,
+			expected: 1,
+		},
+		{
+			name: "bool op in first of two filters",
+			source: `def f(xs, a, b, c):
+    return [x for x in xs if a and b if c]
+`,
+			expected: 1,
+		},
+		{
+			name: "bool ops in both filters",
+			source: `def f(xs, a, b, c, d):
+    return [x for x in xs if a and b if c or d]
+`,
+			expected: 2,
+		},
+		{
+			name: "ternary in first of two filters",
+			source: `def f(xs, a, b, c):
+    return [x for x in xs if (a if x else b) if c]
+`,
+			expected: 1,
+		},
+	}
+
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			function := parseSource(t, tt.source).Body[0]
+			if result := CalculateCognitiveComplexity(function); result.Total != tt.expected {
+				t.Errorf("Expected cognitive complexity %d, got %d", tt.expected, result.Total)
+			}
+		})
+	}
+}

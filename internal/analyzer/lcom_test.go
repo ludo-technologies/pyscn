@@ -2444,6 +2444,25 @@ class Report:
 	assert.Equal(t, 1, r.ExcludedMethods, "only __init__ stays out of the graph")
 }
 
+func TestLCOMAnalyzer_ComprehensionMultipleIfFilters(t *testing.T) {
+	r := analyzeLCOMClass(t, `
+class FilterPipeline:
+    def __init__(self, items, threshold, scale):
+        self.items = items
+        self.threshold = threshold
+        self.scale = scale
+
+    def select_items(self, limit):
+        return [x for x in self.items if x > self.threshold if x < limit]
+
+    def adjust_threshold(self, factor):
+        self.threshold = self.threshold * factor + self.scale
+        return self.threshold
+`)
+	assert.Equal(t, 1, r.LCOM4)
+	assert.Equal(t, [][]string{{"adjust_threshold", "select_items"}}, r.MethodGroups)
+}
+
 func analyzeLCOMClass(t *testing.T, source string) *LCOMResult {
 	t.Helper()
 	parsed, err := parser.New().Parse(context.Background(), []byte(source))

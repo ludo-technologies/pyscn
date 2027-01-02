@@ -528,17 +528,26 @@ func TestCalculateComplexity_ComprehensionsCountWherePlaced(t *testing.T) {
 		source string
 		want   int
 	}{
+		{"no filter", "def f(xs):\n    return [x for x in xs]\n", 2},
 		{"direct", "def f(xs):\n    return [x for x in xs if x]\n", 3},
+		{"two filters direct", "def f(xs):\n    return [x for x in xs if a(x) if b(x)]\n", 4},
+		{"three filters direct", "def f(xs):\n    return [x for x in xs if a if b if c]\n", 5},
 		{"wrapped", "def f(xs):\n    return len([x for x in xs if x])\n", 3},
+		{"two filters wrapped", "def f(xs):\n    return len([x for x in xs if a(x) if b(x)])\n", 4},
 		{"argument", "def f(xs):\n    print({x for x in xs if x})\n", 3},
 		{"generator argument", "def f(xs):\n    return any(x for x in xs if x)\n", 3},
+		{"two filters generator argument", "def f(xs):\n    return any(x for x in xs if a(x) if b(x))\n", 4},
 		{"loop iterable", "def f(xs):\n    for y in [x for x in xs if x]:\n        print(y)\n", 4},
 		{"condition", "def f(xs):\n    if [x for x in xs if x]:\n        return 1\n    return 0\n", 4},
 		{"nested", "def f(rows):\n    return [[c for c in r if c] for r in rows]\n", 4},
 		{"multiple for clauses", "def f(rows):\n    return {c: r for r in rows for c in r if c}\n", 4},
+		{"multiple for clauses with multiple filters", "def f(rows):\n    return [y for r in rows if r if len(r) > 0 for y in r if y if y > 0]\n", 7},
+		{"ternary in first filter", "def f(xs):\n    return [x for x in xs if (a if x else b) if c(x)]\n", 5},
+		{"nested comprehension in first filter", "def f(rows):\n    return [r for r in rows if any(c for c in r if c) if len(r) > 1]\n", 6},
 		{"lambda body", "def f(xs):\n    g = lambda: [x for x in xs if x]\n    return g\n", 3},
 		{"yield from", "def f(xs):\n    yield from [x for x in xs if x]\n", 3},
 		{"explicit loop", "def f(xs):\n    out = []\n    for x in xs:\n        if x:\n            out.append(x)\n    return out\n", 3},
+		{"explicit loop two filters", "def f(xs):\n    out = []\n    for x in xs:\n        if a(x):\n            if b(x):\n                out.append(x)\n    return out\n", 4},
 	}
 
 	for _, tt := range tests {

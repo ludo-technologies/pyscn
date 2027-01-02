@@ -1351,12 +1351,12 @@ func (b *ASTBuilder) buildComprehension(tsNode *sitter.Node, node *Node) {
 			node.AddChild(comp)
 			currentComp = comp
 		} else if child.Type() == "if_clause" && currentComp != nil {
-			// if_clause follows the for_in_clause it applies to
-			// Extract the condition expression
+			// if_clause follows the for_in_clause it applies to.
+			// Store all filter expressions in Children in source order.
 			for j := 0; j < int(child.ChildCount()); j++ {
 				subChild := child.Child(j)
 				if subChild != nil && subChild.Type() != "if" && !b.isTrivia(subChild) {
-					currentComp.Test = b.buildNode(subChild)
+					currentComp.AddChild(b.buildNode(subChild))
 					break
 				}
 			}

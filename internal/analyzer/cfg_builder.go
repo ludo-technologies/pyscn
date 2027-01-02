@@ -1371,21 +1371,23 @@ func (b *CFGBuilder) processComprehension(node *parser.Node) {
 			// Connect header to body (has more elements)
 			b.cfg.ConnectBlocks(headerBlock, bodyBlock, EdgeCondTrue)
 
-			// Check if there's a filter condition
-			if child.Test != nil {
-				// Create filter block
-				filterBlock := b.createBlock(LabelCompFilter)
-				b.cfg.ConnectBlocks(bodyBlock, filterBlock, EdgeNormal)
+			// Check if there are filter conditions
+			if len(child.Children) > 0 {
+				prevBlock := bodyBlock
+				prevEdge := EdgeNormal
+				for _, filter := range child.Children {
+					filterBlock := b.createBlock(LabelCompFilter)
+					b.cfg.ConnectBlocks(prevBlock, filterBlock, prevEdge)
+					filterBlock.AddStatement(filter)
+					// Filter false goes back to loop header (skip this element)
+					b.cfg.ConnectBlocks(filterBlock, headerBlock, EdgeCondFalse)
+					prevBlock = filterBlock
+					prevEdge = EdgeCondTrue
+				}
 
-				// Add filter test
-				filterBlock.AddStatement(child.Test)
-
-				// Create append block for when filter passes
+				// Create append block for when all filters pass
 				appendBlock := b.createBlock(LabelCompAppend)
-				b.cfg.ConnectBlocks(filterBlock, appendBlock, EdgeCondTrue)
-
-				// Filter false goes back to loop header (skip this element)
-				b.cfg.ConnectBlocks(filterBlock, headerBlock, EdgeCondFalse)
+				b.cfg.ConnectBlocks(prevBlock, appendBlock, prevEdge)
 
 				// Process element generation/transformation
 				if node.Value != nil {

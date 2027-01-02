@@ -273,10 +273,7 @@ func collectASTStatementMetrics(node *parser.Node, metrics *astComplexityMetrics
 	case parser.NodeMatchCase:
 		metrics.SwitchCases++
 	case parser.NodeComprehension:
-		metrics.ComprehensionDecisions++
-		if node.Test != nil {
-			metrics.ComprehensionDecisions++
-		}
+		metrics.ComprehensionDecisions += 1 + len(node.Children)
 	case parser.NodeIfExp:
 		metrics.ConditionalExpressions++
 	}
