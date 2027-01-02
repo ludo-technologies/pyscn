@@ -1445,6 +1445,37 @@ class Worker:
 	assert.Equal(t, 2, worker.CouplingCount)
 }
 
+func TestCBOAnalyzer_AliasedExceptCountsExceptionType(t *testing.T) {
+	// Binding the exception with `as` must not change which class is caught.
+	for _, clause := range []string{
+		"except httpx.HTTPError:",
+		"except httpx.HTTPError as exc:",
+		"except (httpx.HTTPError, ValueError) as exc:",
+		"except* httpx.HTTPError as exc:",
+	} {
+		t.Run(clause, func(t *testing.T) {
+			ast, err := parseCode(`
+import httpx
+
+class Client:
+    def fetch(self):
+        try:
+            self.send()
+        ` + clause + `
+            self.close()
+`)
+			require.NoError(t, err)
+
+			results, err := NewCBOAnalyzer(DefaultCBOOptions()).AnalyzeClasses(ast, "client.py")
+			require.NoError(t, err)
+			require.Len(t, results, 1)
+
+			assert.Equal(t, []string{"httpx.HTTPError"}, results[0].DependentClasses)
+			assert.Equal(t, 1, results[0].CouplingCount)
+		})
+	}
+}
+
 func TestCBOAnalyzer_ImportedEnumMembersCollapseToEnumClass(t *testing.T) {
 	pythonCode := `
 from rules import RuleGranularity, RuleMode, RuleRisk
