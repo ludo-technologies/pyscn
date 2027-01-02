@@ -252,7 +252,33 @@ const (
 	// ("connected") chains A~B and B~C into one group even when A and C were
 	// never scored, which produced package-wide groups with no refactoring value.
 	DefaultCloneGroupMode = CloneGroupModeCompleteLinkage
+
+	// Clone cost models. These are the accepted values for the [clones]
+	// cost_model_type config key.
+	CloneCostModelDefault  = "default"
+	CloneCostModelPython   = "python"
+	CloneCostModelWeighted = "weighted"
+
+	// DefaultCloneCostModelType is the APTED cost model used when none is configured.
+	DefaultCloneCostModelType = CloneCostModelPython
 )
+
+// CloneCostModelTypes lists the supported APTED cost models.
+var CloneCostModelTypes = []string{
+	CloneCostModelDefault,
+	CloneCostModelPython,
+	CloneCostModelWeighted,
+}
+
+// IsValidCloneCostModelType reports whether costModel names a supported APTED cost model.
+func IsValidCloneCostModelType(costModel string) bool {
+	for _, valid := range CloneCostModelTypes {
+		if costModel == valid {
+			return true
+		}
+	}
+	return false
+}
 
 // CloneGroupModes lists the supported clone grouping strategies.
 var CloneGroupModes = []string{

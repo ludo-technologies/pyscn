@@ -165,6 +165,7 @@ type CloneRequest struct {
 	IgnoreLiterals      *bool   `json:"ignore_literals"`
 	IgnoreIdentifiers   *bool   `json:"ignore_identifiers"`
 	SkipDocstrings      *bool   `json:"skip_docstrings"`
+	CostModelType       string  `json:"cost_model_type"`
 
 	// Type-specific thresholds
 	Type1Threshold float64 `json:"type1_threshold"`
@@ -351,6 +352,10 @@ func (req *CloneRequest) Validate() error {
 		return NewValidationError(fmt.Sprintf("group_mode must be one of %s", strings.Join(CloneGroupModes, ", ")))
 	}
 
+	if req.CostModelType != "" && !IsValidCloneCostModelType(req.CostModelType) {
+		return NewValidationError(fmt.Sprintf("cost_model_type must be one of %s", strings.Join(CloneCostModelTypes, ", ")))
+	}
+
 	return nil
 }
 
@@ -383,6 +388,7 @@ func DefaultCloneRequest() *CloneRequest {
 		IgnoreLiterals:      BoolPtr(false),
 		IgnoreIdentifiers:   BoolPtr(false),
 		SkipDocstrings:      BoolPtr(true),
+		CostModelType:       DefaultCloneCostModelType,
 		Type1Threshold:      DefaultType1CloneThreshold,
 		Type2Threshold:      DefaultType2CloneThreshold,
 		Type3Threshold:      DefaultType3CloneThreshold,

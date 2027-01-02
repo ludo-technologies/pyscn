@@ -357,6 +357,10 @@ func (s *CloneService) createDetectorConfig(req *domain.CloneRequest) *analyzer.
 	if kVal < 2 {
 		kVal = 2
 	}
+	costModelType := req.CostModelType
+	if costModelType == "" {
+		costModelType = domain.DefaultCloneCostModelType
+	}
 
 	return &analyzer.CloneDetectorConfig{
 		MinLines:            req.MinLines,
@@ -370,9 +374,9 @@ func (s *CloneService) createDetectorConfig(req *domain.CloneRequest) *analyzer.
 		IgnoreLiterals:      domain.BoolValue(req.IgnoreLiterals, false),
 		IgnoreIdentifiers:   domain.BoolValue(req.IgnoreIdentifiers, false),
 		SkipDocstrings:      domain.BoolValue(req.SkipDocstrings, true),
-		CostModelType:       "python", // Default to Python cost model
-		MaxClonePairs:       10000,    // Default max pairs
-		BatchSizeThreshold:  50,       // Default batch size threshold
+		CostModelType:       costModelType,
+		MaxClonePairs:       10000, // Default max pairs
+		BatchSizeThreshold:  50,    // Default batch size threshold
 		MaxGoroutines:       req.MaxGoroutines,
 
 		// Advanced analysis

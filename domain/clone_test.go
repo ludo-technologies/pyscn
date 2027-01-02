@@ -201,6 +201,39 @@ func TestCloneRequest_Validate(t *testing.T) {
 			errMsg:    "group_mode must be one of",
 		},
 		{
+			name: "valid cost model type",
+			request: &CloneRequest{
+				Paths:               []string{"/test"},
+				MinLines:            5,
+				MinNodes:            10,
+				SimilarityThreshold: 0.8,
+				MaxEditDistance:     50.0,
+				Type1Threshold:      DefaultType1CloneThreshold,
+				Type2Threshold:      DefaultType2CloneThreshold,
+				Type3Threshold:      DefaultType3CloneThreshold,
+				Type4Threshold:      DefaultType4CloneThreshold,
+				CostModelType:       CloneCostModelWeighted,
+			},
+			expectErr: false,
+		},
+		{
+			name: "unknown cost model type",
+			request: &CloneRequest{
+				Paths:               []string{"/test"},
+				MinLines:            5,
+				MinNodes:            10,
+				SimilarityThreshold: 0.8,
+				MaxEditDistance:     50.0,
+				Type1Threshold:      DefaultType1CloneThreshold,
+				Type2Threshold:      DefaultType2CloneThreshold,
+				Type3Threshold:      DefaultType3CloneThreshold,
+				Type4Threshold:      DefaultType4CloneThreshold,
+				CostModelType:       "unknown",
+			},
+			expectErr: true,
+			errMsg:    "cost_model_type must be one of",
+		},
+		{
 			name: "invalid min lines",
 			request: &CloneRequest{
 				Paths:    []string{"/test"},
@@ -377,6 +410,7 @@ func TestDefaultCloneRequest(t *testing.T) {
 	assert.Equal(t, 50.0, request.MaxEditDistance, "Default max edit distance should be 50.0")
 	assert.False(t, BoolValue(request.IgnoreLiterals, true), "Default ignore literals should be false")
 	assert.False(t, BoolValue(request.IgnoreIdentifiers, true), "Default ignore identifiers should be false")
+	assert.Equal(t, DefaultCloneCostModelType, request.CostModelType, "Default cost model type should match constant")
 	assert.Equal(t, DefaultType1CloneThreshold, request.Type1Threshold, "Default Type-1 threshold should match constant")
 	assert.Equal(t, DefaultType2CloneThreshold, request.Type2Threshold, "Default Type-2 threshold should match constant")
 	assert.Equal(t, DefaultType3CloneThreshold, request.Type3Threshold, "Default Type-3 threshold should match constant")
