@@ -330,27 +330,10 @@ func (d *HiddenDependencyDetector) hasClsInstanceAccess(method *parser.Node, cla
 			return false
 		}
 		if node.Type == parser.NodeAttribute {
-			// Check for cls._instance or ClassName._instance pattern.
-			// buildAttribute populates Value (object) and Name (attribute),
-			// with Left/Right kept as fallback for synthetic AST nodes.
-			var objNode *parser.Node
-			if node.Value != nil {
-				if v, ok := node.Value.(*parser.Node); ok {
-					objNode = v
-				}
-			}
-			if objNode == nil {
-				objNode = node.Left
-			}
-
-			attrName := node.Name
-			if attrName == "" && node.Right != nil && node.Right.Type == parser.NodeName {
-				attrName = node.Right.Name
-			}
-
-			if objNode != nil && objNode.Type == parser.NodeName {
-				if objNode.Name == "cls" || (className != "" && objNode.Name == className) {
-					if attrName == "_instance" || attrName == "__instance" {
+			// Check for cls._instance or ClassName._instance pattern
+			if obj, ok := node.Value.(*parser.Node); ok && obj != nil && obj.Type == parser.NodeName {
+				if obj.Name == "cls" || (className != "" && obj.Name == className) {
+					if node.Name == "_instance" || node.Name == "__instance" {
 						found = true
 						return false
 					}
