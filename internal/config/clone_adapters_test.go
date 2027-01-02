@@ -38,6 +38,7 @@ func TestCloneConfig_ToCloneRequest(t *testing.T) {
 	cloneConfig.Input.ExcludePatterns = []string{"*_test.py"}
 	cloneConfig.Output.Format = "json"
 	cloneConfig.Output.SortBy = "similarity"
+	cloneConfig.Analysis.CostModelType = domain.CloneCostModelWeighted
 	cloneConfig.Filtering.EnabledCloneTypes = []string{"type1", "type2"}
 
 	outputWriter := os.Stdout
@@ -57,6 +58,7 @@ func TestCloneConfig_ToCloneRequest(t *testing.T) {
 	assert.Equal(t, domain.BoolValue(cloneConfig.Analysis.IgnoreLiterals, false), domain.BoolValue(request.IgnoreLiterals, false))
 	assert.Equal(t, domain.BoolValue(cloneConfig.Analysis.IgnoreIdentifiers, false), domain.BoolValue(request.IgnoreIdentifiers, false))
 	assert.Equal(t, domain.BoolValue(cloneConfig.Analysis.SkipDocstrings, true), domain.BoolValue(request.SkipDocstrings, true))
+	assert.Equal(t, cloneConfig.Analysis.CostModelType, request.CostModelType)
 
 	// Verify thresholds
 	assert.Equal(t, cloneConfig.Thresholds.Type1Threshold, request.Type1Threshold)
@@ -97,6 +99,7 @@ func TestFromCloneRequest(t *testing.T) {
 		IgnoreLiterals:      domain.BoolPtr(false),
 		IgnoreIdentifiers:   domain.BoolPtr(true),
 		SkipDocstrings:      domain.BoolPtr(true),
+		CostModelType:       domain.CloneCostModelDefault,
 
 		Type1Threshold: 0.96,
 		Type2Threshold: 0.86,
@@ -130,6 +133,12 @@ func TestFromCloneRequest(t *testing.T) {
 	assert.Equal(t, request.IgnoreLiterals, cloneConfig.Analysis.IgnoreLiterals)
 	assert.Equal(t, request.IgnoreIdentifiers, cloneConfig.Analysis.IgnoreIdentifiers)
 	assert.Equal(t, request.SkipDocstrings, cloneConfig.Analysis.SkipDocstrings)
+	assert.Equal(t, request.CostModelType, cloneConfig.Analysis.CostModelType)
+
+	// Empty CostModelType falls back to the default cost model
+	emptyCostModelReq := *request
+	emptyCostModelReq.CostModelType = ""
+	assert.Equal(t, domain.DefaultCloneCostModelType, FromCloneRequest(&emptyCostModelReq).Analysis.CostModelType)
 
 	// Verify thresholds conversion
 	assert.Equal(t, request.Type1Threshold, cloneConfig.Thresholds.Type1Threshold)

@@ -122,6 +122,7 @@ func (c *CloneConfigurationLoader) MergeConfig(base *domain.CloneRequest, overri
 	merged.LSHHashes = config.Merge(merged.LSHHashes, override.LSHHashes)
 
 	merged.SortBy = config.Merge(merged.SortBy, override.SortBy)
+	merged.CostModelType = config.Merge(merged.CostModelType, override.CostModelType)
 	merged.GroupMode = config.Merge(merged.GroupMode, override.GroupMode)
 	merged.LSHEnabled = config.Merge(merged.LSHEnabled, override.LSHEnabled)
 	merged.ConfigPath = config.Merge(merged.ConfigPath, override.ConfigPath)
@@ -174,6 +175,7 @@ func (c *CloneConfigurationLoader) cloneConfigToCloneRequest(cloneCfg *config.Py
 		IgnoreLiterals:      domain.BoolPtr(domain.BoolValue(cloneCfg.Analysis.IgnoreLiterals, false)),
 		IgnoreIdentifiers:   domain.BoolPtr(domain.BoolValue(cloneCfg.Analysis.IgnoreIdentifiers, false)),
 		SkipDocstrings:      domain.BoolPtr(domain.BoolValue(cloneCfg.Analysis.SkipDocstrings, true)),
+		CostModelType:       cloneCfg.Analysis.CostModelType,
 		Type1Threshold:      cloneCfg.Thresholds.Type1Threshold,
 		Type2Threshold:      cloneCfg.Thresholds.Type2Threshold,
 		Type3Threshold:      cloneCfg.Thresholds.Type3Threshold,
@@ -246,7 +248,11 @@ func (c *CloneConfigurationLoader) updateConfigFromCloneRequest(cfg *config.Conf
 	cfg.Clones.Analysis.MinLines = req.MinLines
 	cfg.Clones.Analysis.MinNodes = req.MinNodes
 	cfg.Clones.Analysis.MaxEditDistance = req.MaxEditDistance
-	cfg.Clones.Analysis.CostModelType = "python" // Default cost model
+	costModelType := req.CostModelType
+	if costModelType == "" {
+		costModelType = domain.DefaultCloneCostModelType
+	}
+	cfg.Clones.Analysis.CostModelType = costModelType
 	cfg.Clones.Analysis.IgnoreLiterals = domain.BoolPtr(domain.BoolValue(req.IgnoreLiterals, false))
 	cfg.Clones.Analysis.IgnoreIdentifiers = domain.BoolPtr(domain.BoolValue(req.IgnoreIdentifiers, false))
 	cfg.Clones.Analysis.SkipDocstrings = domain.BoolPtr(domain.BoolValue(req.SkipDocstrings, true))

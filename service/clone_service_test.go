@@ -558,6 +558,11 @@ func TestCloneService_CreateDetectorConfig(t *testing.T) {
 	assert.Equal(t, 10000, config.MaxClonePairs)
 	assert.Equal(t, 50, config.BatchSizeThreshold)
 	assert.Equal(t, 3, config.MaxGoroutines)
+
+	for _, model := range []string{domain.CloneCostModelDefault, domain.CloneCostModelPython, domain.CloneCostModelWeighted} {
+		req.CostModelType = model
+		assert.Equal(t, model, service.createDetectorConfig(req).CostModelType)
+	}
 }
 
 func TestCloneService_MaxResultsShortensListsButNotTotals(t *testing.T) {

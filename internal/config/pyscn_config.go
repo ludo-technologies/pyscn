@@ -308,7 +308,7 @@ func DefaultPyscnConfig() *PyscnConfig {
 			IgnoreLiterals:    domain.BoolPtr(false),
 			IgnoreIdentifiers: domain.BoolPtr(false),
 			SkipDocstrings:    domain.BoolPtr(true),
-			CostModelType:     "python",
+			CostModelType:     domain.DefaultCloneCostModelType,
 			EnableDFA:         domain.BoolPtr(true), // Enable Data Flow Analysis by default for multi-dimensional classification
 		},
 		Thresholds: ThresholdConfig{
@@ -607,16 +607,8 @@ func (a *CloneAnalysisConfig) Validate() error {
 		return fmt.Errorf("max_edit_distance must be >= 0, got %f", a.MaxEditDistance)
 	}
 
-	validCostModels := []string{"default", "python", "weighted"}
-	valid := false
-	for _, model := range validCostModels {
-		if a.CostModelType == model {
-			valid = true
-			break
-		}
-	}
-	if !valid {
-		return fmt.Errorf("cost_model_type must be one of %v, got %s", validCostModels, a.CostModelType)
+	if !domain.IsValidCloneCostModelType(a.CostModelType) {
+		return fmt.Errorf("cost_model_type must be one of %v, got %s", domain.CloneCostModelTypes, a.CostModelType)
 	}
 
 	return nil

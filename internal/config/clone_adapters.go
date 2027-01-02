@@ -66,6 +66,7 @@ func (c *PyscnConfig) ToCloneRequest(outputWriter io.Writer) *domain.CloneReques
 		IgnoreLiterals:      domain.BoolPtr(domain.BoolValue(c.Analysis.IgnoreLiterals, false)),
 		IgnoreIdentifiers:   domain.BoolPtr(domain.BoolValue(c.Analysis.IgnoreIdentifiers, false)),
 		SkipDocstrings:      domain.BoolPtr(domain.BoolValue(c.Analysis.SkipDocstrings, true)),
+		CostModelType:       c.Analysis.CostModelType,
 
 		// Type-specific thresholds
 		Type1Threshold: c.Thresholds.Type1Threshold,
@@ -113,6 +114,9 @@ func FromCloneRequest(request *domain.CloneRequest) *PyscnConfig {
 	config.Analysis.IgnoreLiterals = request.IgnoreLiterals
 	config.Analysis.IgnoreIdentifiers = request.IgnoreIdentifiers
 	config.Analysis.SkipDocstrings = request.SkipDocstrings
+	if request.CostModelType != "" {
+		config.Analysis.CostModelType = request.CostModelType
+	}
 	config.Analysis.EnableDFA = domain.BoolPtr(request.EnableDFA)
 
 	// Thresholds
