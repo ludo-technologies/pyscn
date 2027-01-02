@@ -51,6 +51,9 @@ func (cl *SystemAnalysisConfigurationLoaderImpl) pyscnConfigToSystemAnalysisRequ
 	if cfg.DependenciesDetectCycles != nil {
 		request.DetectCycles = cfg.DependenciesDetectCycles
 	}
+	if cfg.ArchitectureValidateLayers != nil {
+		request.ValidateArchitecture = cfg.ArchitectureValidateLayers
+	}
 	if cfg.ArchitectureValidateCohesion != nil {
 		request.ValidateCohesion = cfg.ArchitectureValidateCohesion
 	}

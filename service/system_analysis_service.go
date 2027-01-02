@@ -515,7 +515,10 @@ func (s *SystemAnalysisServiceImpl) analyzeArchitectureGraph(ctx context.Context
 
 	// Clone ArchitectureRules before modifying to avoid mutating the caller's object
 	// (the pointer is shared even though SystemAnalysisRequest is passed by value).
-	rules := s.resolveArchitectureRules(graph, req.ArchitectureRules)
+	var rules *domain.ArchitectureRules
+	if domain.BoolValue(req.ValidateArchitecture, true) {
+		rules = s.resolveArchitectureRules(graph, req.ArchitectureRules)
+	}
 	if rules == nil || len(rules.Layers) == 0 {
 		if responsibilityAnalysis == nil && cohesionAnalysis == nil {
 			return s.emptyArchitectureResult(), nil

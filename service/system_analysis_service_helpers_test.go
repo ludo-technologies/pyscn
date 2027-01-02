@@ -703,6 +703,34 @@ func TestPyscnConfigToSystemAnalysisRequest_PropagatesResponsibilitySettings(t *
 	assert.Equal(t, domain.ViolationSeverityCritical, request.ResponsibilityViolationSeverity)
 }
 
+func TestPyscnConfigToSystemAnalysisRequest_PropagatesValidateLayers(t *testing.T) {
+	loader := NewSystemAnalysisConfigurationLoader()
+
+	t.Run("false", func(t *testing.T) {
+		validateLayers := false
+		request := loader.pyscnConfigToSystemAnalysisRequest(&config.PyscnConfig{
+			ArchitectureValidateLayers: &validateLayers,
+		})
+		require.NotNil(t, request.ValidateArchitecture)
+		assert.False(t, *request.ValidateArchitecture)
+	})
+
+	t.Run("true", func(t *testing.T) {
+		validateLayers := true
+		request := loader.pyscnConfigToSystemAnalysisRequest(&config.PyscnConfig{
+			ArchitectureValidateLayers: &validateLayers,
+		})
+		require.NotNil(t, request.ValidateArchitecture)
+		assert.True(t, *request.ValidateArchitecture)
+	})
+
+	t.Run("nil keeps default true", func(t *testing.T) {
+		request := loader.pyscnConfigToSystemAnalysisRequest(&config.PyscnConfig{})
+		require.NotNil(t, request.ValidateArchitecture)
+		assert.True(t, *request.ValidateArchitecture)
+	})
+}
+
 func TestPyscnConfigToSystemAnalysisRequest_PropagatesLayersWithStrictMode(t *testing.T) {
 	loader := NewSystemAnalysisConfigurationLoader()
 	strictMode := true

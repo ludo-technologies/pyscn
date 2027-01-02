@@ -86,3 +86,75 @@ func TestSystemAnalysisConfigurationLoader_MergesExplicitProjectRoot(t *testing.
 		t.Fatalf("expected explicit project root to override base, got %q", merged.ProjectRoot)
 	}
 }
+
+func TestSystemAnalysisConfigurationLoader_ValidateLayers(t *testing.T) {
+	tests := []struct {
+		name     string
+		fileName string
+		content  string
+		want     bool
+	}{
+		{
+			name:     "pyscn toml validate_layers false",
+			fileName: ".pyscn.toml",
+			content:  "[architecture]\nvalidate_layers = false\n",
+			want:     false,
+		},
+		{
+			name:     "pyscn toml validate_layers true",
+			fileName: ".pyscn.toml",
+			content:  "[architecture]\nvalidate_layers = true\n",
+			want:     true,
+		},
+		{
+			name:     "pyscn toml validate_layers omitted defaults true",
+			fileName: ".pyscn.toml",
+			content:  "[architecture]\nmin_cohesion = 0.6\n",
+			want:     true,
+		},
+		{
+			name:     "pyproject toml validate_layers false",
+			fileName: "pyproject.toml",
+			content:  "[tool.pyscn.architecture]\nvalidate_layers = false\n",
+			want:     false,
+		},
+		{
+			name:     "pyproject toml validate_layers true",
+			fileName: "pyproject.toml",
+			content:  "[tool.pyscn.architecture]\nvalidate_layers = true\n",
+			want:     true,
+		},
+		{
+			name:     "pyproject toml validate_layers omitted defaults true",
+			fileName: "pyproject.toml",
+			content:  "[tool.pyscn.architecture]\nmin_cohesion = 0.6\n",
+			want:     true,
+		},
+	}
+
+	loader := NewSystemAnalysisConfigurationLoader()
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			configPath := filepath.Join(t.TempDir(), tt.fileName)
+			if err := os.WriteFile(configPath, []byte(tt.content), 0o644); err != nil {
+				t.Fatalf("failed to write %s: %v", tt.fileName, err)
+			}
+
+			req, err := loader.LoadConfig(configPath)
+			if err != nil {
+				t.Fatalf("LoadConfig(%s) failed: %v", tt.fileName, err)
+			}
+			if req.ValidateArchitecture == nil {
+				t.Fatalf("ValidateArchitecture should not be nil")
+			}
+			if *req.ValidateArchitecture != tt.want {
+				t.Fatalf("ValidateArchitecture = %v, want %v", *req.ValidateArchitecture, tt.want)
+			}
+
+			merged := loader.MergeConfig(req, &domain.SystemAnalysisRequest{})
+			if merged.ValidateArchitecture == nil || *merged.ValidateArchitecture != tt.want {
+				t.Fatalf("MergeConfig with zero override did not preserve ValidateArchitecture=%v, got %v", tt.want, merged.ValidateArchitecture)
+			}
+		})
+	}
+}
