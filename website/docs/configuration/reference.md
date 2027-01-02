@@ -158,8 +158,8 @@ windows, so a nested window is counted once instead of twice.
 | `max_results`   | int   | `10000`         | Maximum pairs and groups to list. The totals still count all of them. `0` = no limit. Detection keeps only the 10,000 most similar pairs, so the lists and totals never go above that. |
 | `show_details`  | bool  | `false`         | Verbose output. |
 | `show_content`  | bool  | `false`         | Include source in the report. |
-| `sort_by`       | string| `"similarity"`  | `similarity`, `size`, `location`, `type`. |
-| `group_clones`  | bool  | `true`          | Group related clones. |
+| `sort_by`       | string| `"similarity"`  | Order of the listed pairs and groups: `similarity` (most similar pairs first), `size` (most cloned lines first), `location` (file, then line) or `type` (Type-1 first). Applied before `max_results`. |
+| `group_clones`  | bool  | `true`          | Group related clones. `false` lists pairs only, without groups or the suggestions built from them. |
 
 These keys only shape the report. They never change the duplication score or the health grade.
 

@@ -123,8 +123,8 @@ Détection de clones (l'analyseur le plus configurable).
 | `max_results`   | int   | `10000`         | Nombre maximal de paires et de groupes listés. Les totaux les comptent tous. `0` = pas de limite. La détection ne garde que les 10 000 paires les plus similaires, donc les listes et les totaux ne dépassent jamais ce nombre. |
 | `show_details`  | bool  | `false`         | Sortie verbeuse. |
 | `show_content`  | bool  | `false`         | Inclut le code source dans le rapport. |
-| `sort_by`       | string| `"similarity"`  | `similarity`, `size`, `location`, `type`. |
-| `group_clones`  | bool  | `true`          | Regroupe les clones associés. |
+| `sort_by`       | string| `"similarity"`  | Ordre des paires et des groupes listés : `similarity` (paires les plus similaires d'abord), `size` (le plus de lignes clonées d'abord), `location` (fichier, puis ligne) ou `type` (Type-1 d'abord). Appliqué avant `max_results`. |
+| `group_clones`  | bool  | `true`          | Regroupe les clones associés. `false` ne liste que les paires, sans les groupes ni les suggestions qui en découlent. |
 
 Ces clés ne changent que le rapport. Elles n'affectent jamais le score de duplication ni la note de santé.
 

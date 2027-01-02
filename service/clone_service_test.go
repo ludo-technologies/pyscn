@@ -1042,3 +1042,84 @@ func TestCloneService_GroupTypeIsLoosestBackingPair(t *testing.T) {
 		assert.Equal(t, domain.Type2Clone, clone.Type)
 	}
 }
+
+// writeCloneOrderFixture writes two copies each of a long and a short function.
+// The long copies come first in the file but are less similar to each other.
+func writeCloneOrderFixture(t *testing.T) string {
+	t.Helper()
+	var source strings.Builder
+	for _, name := range []string{"price", "stock"} {
+		fmt.Fprintf(&source, "def load_%[1]s(%[1]s_rows, limit):\n    %[1]s_out = []\n    for row in %[1]s_rows:\n        if row is None:\n            continue\n        value = row.get(\"%[1]s\")\n        if value > limit:\n            value = limit\n        elif value < 0:\n            value = 0\n        %[1]s_out.append(value)\n    %[1]s_out.sort()\n    return %[1]s_out\n\n\n", name)
+	}
+	for i := 0; i < 2; i++ {
+		fmt.Fprintf(&source, "class Label%d:\n    def render(self, name, count):\n        text = name.strip()\n        while count > 0:\n            text = text + \"!\"\n            count = count - 1\n        print(text)\n        return text.upper()\n\n\n", i)
+	}
+	path := filepath.Join(t.TempDir(), "copies.py")
+	require.NoError(t, os.WriteFile(path, []byte(source.String()), 0o644))
+	return path
+}
+
+func TestCloneService_SortByOrdersPairsAndGroups(t *testing.T) {
+	path := writeCloneOrderFixture(t)
+	cases := []struct {
+		sortBy domain.SortCriteria
+		want   []int // start line of the first clone of each pair and group
+	}{
+		{domain.SortBySimilarity, []int{7, 32, 3, 31, 1}},
+		{domain.SortBySize, []int{1, 3, 31, 32, 7}},
+		{domain.SortByLocation, []int{1, 3, 7, 31, 32}},
+	}
+	for _, tc := range cases {
+		t.Run(string(tc.sortBy), func(t *testing.T) {
+			req := newDefaultCloneRequest(path)
+			req.SortBy = tc.sortBy
+			response, err := NewCloneService().DetectClonesInFiles(context.Background(), []string{path}, req)
+			require.NoError(t, err)
+
+			var pairs, groups []int
+			for _, pair := range response.ClonePairs {
+				pairs = append(pairs, pair.Clone1.Location.StartLine)
+			}
+			for _, group := range response.CloneGroups {
+				groups = append(groups, group.Clones[0].Location.StartLine)
+			}
+			assert.Equal(t, tc.want, pairs)
+			assert.Equal(t, tc.want, groups)
+
+			req.MaxResults = 1
+			limited, err := NewCloneService().DetectClonesInFiles(context.Background(), []string{path}, req)
+			require.NoError(t, err)
+			require.Len(t, limited.ClonePairs, 1)
+			assert.Equal(t, tc.want[0], limited.ClonePairs[0].Clone1.Location.StartLine, "max_results must keep the first pair in sort_by order")
+		})
+	}
+}
+
+func TestSortClonePairs_ByType(t *testing.T) {
+	pairs := []*domain.ClonePair{{ID: 1, Type: domain.Type4Clone}, {ID: 2, Type: domain.Type2Clone}, {ID: 3, Type: domain.Type4Clone}, {ID: 4, Type: domain.Type1Clone}}
+	sortClonePairs(pairs, domain.SortByComplexity)
+	var ids []int
+	for _, pair := range pairs {
+		ids = append(ids, pair.ID)
+	}
+	assert.Equal(t, []int{4, 2, 1, 3}, ids)
+}
+
+func TestCloneService_GroupClonesFalseListsNoGroups(t *testing.T) {
+	path := writeCloneOrderFixture(t)
+	detect := func(group bool) *domain.CloneResponse {
+		req := newDefaultCloneRequest(path)
+		req.GroupClones = domain.BoolPtr(group)
+		response, err := NewCloneService().DetectClonesInFiles(context.Background(), []string{path}, req)
+		require.NoError(t, err)
+		return response
+	}
+	grouped, flat := detect(true), detect(false)
+	require.NotEmpty(t, grouped.CloneGroups)
+
+	assert.Empty(t, flat.CloneGroups)
+	assert.Zero(t, flat.Statistics.TotalCloneGroups)
+	assert.Equal(t, grouped.ClonePairs, flat.ClonePairs)
+	assert.Equal(t, grouped.Statistics.DuplicatedFragments, flat.Statistics.DuplicatedFragments)
+	assert.Equal(t, grouped.Statistics.DuplicatedLines, flat.Statistics.DuplicatedLines)
+}
