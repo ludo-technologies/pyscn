@@ -77,3 +77,34 @@ func TestDIAntipatternServiceAnalyzeSnapshotHonorsFileSelection(t *testing.T) {
 		}
 	}
 }
+
+func TestDIAntipatternServiceIgnoresTestDirectoriesAboveProjectRoot(t *testing.T) {
+	ctx := context.Background()
+	source := "class Service:\n    def __init__(self, a, b, c, d, e, f):\n        pass\n"
+	appPath, testPath := writeProjectUnderTestDirectory(t, source)
+	req := *domain.DefaultDIAntipatternRequest()
+	req.Paths = []string{appPath, testPath}
+
+	tests := []struct {
+		name    string
+		analyze func() (*domain.DIAntipatternResponse, error)
+	}{
+		{"Analyze", func() (*domain.DIAntipatternResponse, error) {
+			return NewDIAntipatternService().Analyze(ctx, req)
+		}},
+		{"AnalyzeSnapshot", func() (*domain.DIAntipatternResponse, error) {
+			return NewDIAntipatternService().AnalyzeSnapshot(ctx, BuildProjectSnapshot(ctx, req.Paths), req)
+		}},
+	}
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			response, err := tt.analyze()
+			if err != nil {
+				t.Fatalf("analyze project: %v", err)
+			}
+			if len(response.Findings) != 1 || response.Findings[0].Location.FilePath != appPath {
+				t.Fatalf("expected one finding in app.py, got %+v", response.Findings)
+			}
+		})
+	}
+}

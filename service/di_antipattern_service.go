@@ -34,6 +34,7 @@ func (s *DIAntipatternServiceImpl) Analyze(ctx context.Context, req domain.DIAnt
 	var diagnostics []domain.AnalysisDiagnostic
 	var failures []domain.AnalysisFailure
 	filesProcessed := 0
+	projectRoot := FindProjectRoot(req.Paths)
 
 	for _, filePath := range req.Paths {
 		// Check context cancellation
@@ -44,7 +45,7 @@ func (s *DIAntipatternServiceImpl) Analyze(ctx context.Context, req domain.DIAnt
 		}
 
 		// Analyze single file
-		fileFindings, fileWarnings, fileDiagnostics, fileFailures := s.analyzeFile(ctx, filePath, req)
+		fileFindings, fileWarnings, fileDiagnostics, fileFailures := s.analyzeFile(ctx, projectRoot, filePath, req)
 
 		if len(fileDiagnostics) > 0 || len(fileFailures) > 0 {
 			diagnostics = append(diagnostics, fileDiagnostics...)
@@ -105,7 +106,11 @@ func (s *DIAntipatternServiceImpl) AnalyzeSnapshot(ctx context.Context, snapshot
 		if err := ctx.Err(); err != nil {
 			return nil, fmt.Errorf("di anti-pattern analysis cancelled: %w", err)
 		}
-		if s.isTestFile(file.Path) {
+		isTest, err := s.isTestFile(snapshot.projectRoot, file.identityPath)
+		if err != nil {
+			return nil, fmt.Errorf("select di anti-pattern files: %w", err)
+		}
+		if isTest {
 			continue
 		}
 		if diagnostic, invalid := projectFileDiagnostic(file); invalid {
@@ -141,14 +146,19 @@ func (s *DIAntipatternServiceImpl) AnalyzeFile(ctx context.Context, filePath str
 }
 
 // analyzeFile performs DI anti-pattern analysis on a single file
-func (s *DIAntipatternServiceImpl) analyzeFile(ctx context.Context, filePath string, req domain.DIAntipatternRequest) ([]domain.DIAntipatternFinding, []string, []domain.AnalysisDiagnostic, []domain.AnalysisFailure) {
+func (s *DIAntipatternServiceImpl) analyzeFile(ctx context.Context, projectRoot, filePath string, req domain.DIAntipatternRequest) ([]domain.DIAntipatternFinding, []string, []domain.AnalysisDiagnostic, []domain.AnalysisFailure) {
 	var findings []domain.DIAntipatternFinding
 	var warnings []string
 	var diagnostics []domain.AnalysisDiagnostic
 	var failures []domain.AnalysisFailure
 
 	// Skip test files by default
-	if s.isTestFile(filePath) {
+	isTest, err := s.isTestFile(projectRoot, filePath)
+	if err != nil {
+		failures = append(failures, domain.NewAnalysisFailure(domain.AnalysisKindDI, domain.AnalysisFailureCodeExecution, filePath, err.Error(), err))
+		return findings, warnings, diagnostics, failures
+	}
+	if isTest {
 		return findings, warnings, diagnostics, failures
 	}
 
@@ -213,22 +223,27 @@ func (s *DIAntipatternServiceImpl) readFile(filePath string) ([]byte, error) {
 	return os.ReadFile(filePath)
 }
 
-// isTestFile checks if the file is a test file that should be skipped
-func (s *DIAntipatternServiceImpl) isTestFile(filePath string) bool {
-	baseName := filepath.Base(filePath)
-	dir := filepath.Dir(filePath)
+// isTestFile checks if the file is a test file that should be skipped.
+// Directories above projectRoot do not count.
+func (s *DIAntipatternServiceImpl) isTestFile(projectRoot, filePath string) (bool, error) {
+	relPath, err := analyzer.ProjectRelativePath(projectRoot, filePath)
+	if err != nil {
+		return false, err
+	}
+	baseName := filepath.Base(relPath)
+	dir := filepath.Dir(relPath)
 
 	// Check file name patterns: test_*.py, *_test.py
 	if strings.HasPrefix(baseName, "test_") && strings.HasSuffix(baseName, ".py") {
-		return true
+		return true, nil
 	}
 	if strings.HasSuffix(baseName, "_test.py") {
-		return true
+		return true, nil
 	}
 
 	// Check special files: conftest.py
 	if baseName == "conftest.py" {
-		return true
+		return true, nil
 	}
 
 	// Check directory patterns: tests/, test/, testing/, __tests__/
@@ -237,10 +252,10 @@ func (s *DIAntipatternServiceImpl) isTestFile(filePath string) bool {
 	for _, part := range dirParts {
 		for _, testDir := range testDirs {
 			if part == testDir {
-				return true
+				return true, nil
 			}
 		}
 	}
 
-	return false
+	return false, nil
 }
