@@ -86,6 +86,17 @@ group_mode = "connected"
 	}
 }
 
+func TestUnknownTomlKeys_DefaultConfigHasNone(t *testing.T) {
+	content, err := GenerateDefaultConfigTOML()
+	if err != nil {
+		t.Fatalf("GenerateDefaultConfigTOML: %v", err)
+	}
+
+	if unknown := UnknownTomlKeys([]byte(content), PyscnTomlConfig{}); len(unknown) != 0 {
+		t.Errorf("the config written by pyscn init has unknown keys: %v", unknown)
+	}
+}
+
 func TestLoadFromPyscnToml_WarnsOnUnknownKeys(t *testing.T) {
 	dir := t.TempDir()
 	configPath := filepath.Join(dir, pyscnTomlFileName)

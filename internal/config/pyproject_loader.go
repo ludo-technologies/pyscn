@@ -342,6 +342,9 @@ func mergeAnalysisSection(defaults *PyscnConfig, analysis *AnalysisTomlConfig) {
 
 // mergeCboSection merges settings from the [cbo] section
 func mergeCboSection(defaults *PyscnConfig, cbo *CboTomlConfig) {
+	if cbo.Enabled != nil {
+		defaults.CboEnabled = cbo.Enabled
+	}
 	if cbo.LowThreshold != nil {
 		defaults.CboLowThreshold = *cbo.LowThreshold
 	}

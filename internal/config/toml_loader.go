@@ -93,6 +93,7 @@ func (c *AnalysisTomlConfig) hasIncludePatterns() bool {
 
 // CboTomlConfig represents the [cbo] section
 type CboTomlConfig struct {
+	Enabled               *bool    `toml:"enabled"`
 	LowThreshold          *int     `toml:"low_threshold"`
 	MediumThreshold       *int     `toml:"medium_threshold"`
 	MinCbo                *int     `toml:"min_cbo"`

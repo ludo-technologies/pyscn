@@ -80,6 +80,7 @@ type PyscnConfig struct {
 	analysisIncludeExplicit bool     `mapstructure:"-" yaml:"-" json:"-"`
 
 	// CBO Configuration (from [cbo] section in TOML)
+	CboEnabled               *bool    `mapstructure:"cbo_enabled" yaml:"cbo_enabled" json:"cbo_enabled"`
 	CboLowThreshold          int      `mapstructure:"cbo_low_threshold" yaml:"cbo_low_threshold" json:"cbo_low_threshold"`
 	CboMediumThreshold       int      `mapstructure:"cbo_medium_threshold" yaml:"cbo_medium_threshold" json:"cbo_medium_threshold"`
 	CboMinCbo                int      `mapstructure:"cbo_min_cbo" yaml:"cbo_min_cbo" json:"cbo_min_cbo"`
@@ -395,6 +396,7 @@ func DefaultPyscnConfig() *PyscnConfig {
 		AnalysisFollowSymlinks:  domain.BoolPtr(false),
 
 		// CBO defaults (from [cbo] section)
+		CboEnabled:               domain.BoolPtr(true),
 		CboLowThreshold:          domain.DefaultCBOLowThreshold,
 		CboMediumThreshold:       domain.DefaultCBOMediumThreshold,
 		CboMinCbo:                0,
