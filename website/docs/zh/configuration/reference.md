@@ -123,8 +123,8 @@
 | `max_results`   | int   | `10000`         | 列出的最大克隆对数和克隆组数。统计总数仍包含全部。`0` = 无限制。检测只保留相似度最高的 10,000 个克隆对，因此列表和总数都不会超过这个数量。 |
 | `show_details`  | bool  | `false`         | 详细输出。 |
 | `show_content`  | bool  | `false`         | 在报告中包含源代码。 |
-| `sort_by`       | string| `"similarity"`  | `similarity`、`size`、`location`、`type`。 |
-| `group_clones`  | bool  | `true`          | 对相关克隆进行分组。 |
+| `sort_by`       | string| `"similarity"`  | 所列克隆对和克隆组的排序方式：`similarity`（最相似的克隆对在前）、`size`（克隆行数最多的在前）、`location`（按文件、再按行）或 `type`（Type-1 在前）。在 `max_results` 之前应用。 |
+| `group_clones`  | bool  | `true`          | 对相关克隆进行分组。`false` 时只列出克隆对，不列出克隆组及由其生成的建议。 |
 
 这些键只影响报告内容，不会改变重复度评分或健康评分。
 

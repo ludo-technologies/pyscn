@@ -315,7 +315,7 @@ Summary and detailed findings use the same `min_complexity` and `report_unchange
 - `path` (required): Path to Python code
 - `similarity_threshold` (optional): Minimum similarity 0.0-1.0 (default: `0.8`)
 - `min_lines` (optional): Minimum lines to consider (default: `5`)
-- `group_clones` (optional): Group related clones (default: `true`)
+- `group_clones` (optional): Group related clones; `false` lists pairs only (default: `true`)
 - `output_mode` (optional): `"summary"`, `"detailed"`, or `"full"` (default: `"summary"`)
 - `max_results` (optional): Maximum findings in summary or detailed output; `0` means unlimited (default: `0`)
 

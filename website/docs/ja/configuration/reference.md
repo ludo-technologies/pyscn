@@ -123,8 +123,8 @@
 | `max_results`   | int   | `10000`         | 一覧に出す最大ペア数とグループ数。合計はすべてを数えます。`0` = 制限なし。検出は類似度の高い順に 10,000 ペアまでしか保持しないため、一覧も合計もそれを超えません。 |
 | `show_details`  | bool  | `false`         | 詳細出力。 |
 | `show_content`  | bool  | `false`         | レポートにソースを含めます。 |
-| `sort_by`       | string| `"similarity"`  | `similarity`, `size`, `location`, `type` のいずれか。 |
-| `group_clones`  | bool  | `true`          | 関連するクローンをグループ化します。 |
+| `sort_by`       | string| `"similarity"`  | 一覧に出すペアとグループの並び順。`similarity`（類似度の高いペアから）、`size`（クローン行数の多い順）、`location`（ファイル、行の順）、`type`（Type-1 から）のいずれか。`max_results` より先に適用されます。 |
+| `group_clones`  | bool  | `true`          | 関連するクローンをグループ化します。`false` の場合はペアだけを一覧に出し、グループとそこから作られる提案は出しません。 |
 
 これらのキーはレポートの見た目だけを変えます。重複スコアやヘルススコアには影響しません。
 

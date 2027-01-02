@@ -1,9 +1,11 @@
 package service
 
 import (
+	"cmp"
 	"context"
 	"fmt"
 	"os"
+	"slices"
 	"sort"
 	"time"
 
@@ -253,10 +255,14 @@ func (s *CloneService) buildCloneResponse(
 	domainClonePairs := s.filterClonePairsBySimilarity(scoredClonePairs, req)
 	domainCloneGroups := filterCloneGroupsByPairs(scoredCloneGroups, domainClonePairs)
 	domainCloneGroups = s.filterCloneGroupsBySimilarity(domainCloneGroups, req)
+	if !req.ShouldGroupClones() {
+		domainCloneGroups = nil
+	}
 	domainClones = filterClonesToReferencedFragments(domainClones, domainClonePairs, domainCloneGroups)
 
-	// Sort results
-	s.sortResults(domainClones, domainClonePairs, domainCloneGroups, req)
+	// Sort before max_results cuts the lists, so the cut follows sort_by.
+	sortClonePairs(domainClonePairs, req.SortBy)
+	sortCloneGroups(domainCloneGroups, req.SortBy)
 
 	statistics := s.buildCloneStatistics(detectionResult, domainClonePairs, domainCloneGroups, scoredClonePairs, scoredCloneGroups, extraction.filesAnalyzed, extraction.linesAnalyzed, extraction.nodesAnalyzed)
 
@@ -692,10 +698,48 @@ func (s *CloneService) filterCloneGroupsBySimilarity(groups []*domain.CloneGroup
 	return filtered
 }
 
-// sortResults sorts the results based on request criteria
-func (s *CloneService) sortResults(clones []*domain.Clone, pairs []*domain.ClonePair, groups []*domain.CloneGroup, req *domain.CloneRequest) {
-	// Implementation would depend on the specific sort criteria
-	// For now, we'll keep the default ordering from the detector
+// sortClonePairs orders pairs by sortBy. Pairs arrive most similar first, and
+// the sort is stable, so similarity breaks ties.
+func sortClonePairs(pairs []*domain.ClonePair, sortBy domain.SortCriteria) {
+	sortCloneResults(pairs, sortBy,
+		func(pair *domain.ClonePair) domain.CloneType { return pair.Type },
+		func(pair *domain.ClonePair) []*domain.Clone { return []*domain.Clone{pair.Clone1, pair.Clone2} })
+}
+
+// sortCloneGroups orders groups by sortBy, like sortClonePairs.
+func sortCloneGroups(groups []*domain.CloneGroup, sortBy domain.SortCriteria) {
+	sortCloneResults(groups, sortBy,
+		func(group *domain.CloneGroup) domain.CloneType { return group.Type },
+		func(group *domain.CloneGroup) []*domain.Clone { return group.Clones })
+}
+
+func sortCloneResults[T any](items []T, sortBy domain.SortCriteria, typeOf func(T) domain.CloneType, clonesOf func(T) []*domain.Clone) {
+	switch sortBy {
+	case domain.SortBySize:
+		lines := func(item T) int {
+			total := 0
+			for _, clone := range clonesOf(item) {
+				total += clone.LineCount
+			}
+			return total
+		}
+		slices.SortStableFunc(items, func(a, b T) int { return cmp.Compare(lines(b), lines(a)) })
+	case domain.SortByLocation:
+		first := func(item T) *domain.CloneLocation {
+			return slices.MinFunc(clonesOf(item), func(a, b *domain.Clone) int { return compareCloneLocations(a.Location, b.Location) }).Location
+		}
+		slices.SortStableFunc(items, func(a, b T) int { return compareCloneLocations(first(a), first(b)) })
+	case domain.SortByComplexity: // sort_by = "type"
+		slices.SortStableFunc(items, func(a, b T) int { return cmp.Compare(typeOf(a), typeOf(b)) })
+	}
+}
+
+func compareCloneLocations(a, b *domain.CloneLocation) int {
+	return cmp.Or(
+		cmp.Compare(a.FilePath, b.FilePath),
+		cmp.Compare(a.StartLine, b.StartLine),
+		cmp.Compare(a.EndLine, b.EndLine),
+	)
 }
 
 // buildCloneStatistics converts analyzer-level detection statistics into the
