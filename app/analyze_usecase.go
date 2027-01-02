@@ -444,6 +444,9 @@ func (uc *AnalyzeUseCase) executeProject(ctx context.Context, useCaseCfg Analyze
 	if !executionCfg.DeadCodeEnabled {
 		useCaseCfg.SkipDeadCode = true
 	}
+	if !executionCfg.CBOEnabled {
+		useCaseCfg.SkipCBO = true
+	}
 	if !executionCfg.SystemEnabled {
 		useCaseCfg.SkipSystem = true
 	}

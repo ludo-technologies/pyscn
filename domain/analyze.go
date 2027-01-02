@@ -38,6 +38,7 @@ type AnalyzeExecutionConfig struct {
 	FunctionSLOCCriticalThreshold int
 
 	DeadCodeEnabled bool
+	CBOEnabled      bool
 
 	CloneLSHEnabled       string
 	CloneLSHAutoThreshold int

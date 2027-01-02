@@ -48,6 +48,7 @@ func (l *AnalyzeConfigurationLoaderImpl) LoadAnalyzeExecutionConfig(configPath s
 	executionCfg := analyzeExecutionConfigFromConfig(cfg, overrides)
 	executionCfg.ConfigPath = resolvedConfigPath
 	executionCfg.ProjectRoot = pyscnCfg.ProjectRoot
+	executionCfg.CBOEnabled = domain.BoolValue(pyscnCfg.CboEnabled, true)
 
 	return executionCfg, nil
 }
@@ -84,6 +85,7 @@ func defaultAnalyzeExecutionConfig() domain.AnalyzeExecutionConfig {
 		FunctionSLOCCriticalThreshold: defaultCfg.Complexity.FunctionSLOCCriticalThreshold,
 
 		DeadCodeEnabled:           defaultCfg.DeadCode.Enabled,
+		CBOEnabled:                true,
 		CloneLSHEnabled:           defaultCloneReq.LSHEnabled,
 		CloneLSHAutoThreshold:     defaultCloneReq.LSHAutoThreshold,
 		SystemEnabled:             true,

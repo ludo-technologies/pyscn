@@ -830,6 +830,63 @@ enabled = false
 	}
 }
 
+func TestAnalyzeUseCase_Execute_HonorsCBOEnabledFromConfig(t *testing.T) {
+	tests := []struct {
+		name     string
+		fileName string
+		content  string
+		want     bool
+	}{
+		{"disabled in .pyscn.toml", ".pyscn.toml", "[cbo]\nenabled = false\n", false},
+		{"disabled in pyproject.toml", "pyproject.toml", "[tool.pyscn.cbo]\nenabled = false\n", false},
+		{"enabled in .pyscn.toml", ".pyscn.toml", "[cbo]\nenabled = true\n", true},
+		{"section without enabled", ".pyscn.toml", "[cbo]\nmin_cbo = 0\n", true},
+		{"no config file", "", "", true},
+	}
+
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			tempDir := t.TempDir()
+			if err := os.WriteFile(filepath.Join(tempDir, "sample.py"), []byte("class Sample:\n    pass\n"), 0644); err != nil {
+				t.Fatalf("Failed to write source file: %v", err)
+			}
+			if tt.fileName != "" {
+				if err := os.WriteFile(filepath.Join(tempDir, tt.fileName), []byte(tt.content), 0644); err != nil {
+					t.Fatalf("Failed to write config file: %v", err)
+				}
+			}
+
+			useCase, err := NewAnalyzeUseCaseBuilder().
+				WithFileReader(service.NewFileReader()).
+				WithFormatter(service.NewAnalyzeFormatter()).
+				WithProgressManager(service.NewProgressManager()).
+				WithParallelExecutor(service.NewParallelExecutor()).
+				WithErrorCategorizer(service.NewErrorCategorizer()).
+				WithCBOUseCase(NewSnapshotCBOUseCase(
+					service.NewCBOService(),
+					service.NewFileReader(),
+					service.NewCBOFormatter(),
+					service.NewCBOConfigurationLoader(),
+				)).
+				Build()
+			if err != nil {
+				t.Fatalf("Failed to build AnalyzeUseCase: %v", err)
+			}
+
+			response, err := useCase.Execute(context.Background(), AnalyzeUseCaseConfig{}, []string{tempDir})
+			if err != nil {
+				t.Fatalf("Execute returned error: %v", err)
+			}
+			if response.Summary.CBOEnabled != tt.want {
+				t.Errorf("Expected CBO enabled %v, got %v", tt.want, response.Summary.CBOEnabled)
+			}
+			if got := response.CBO != nil; got != tt.want {
+				t.Errorf("Expected CBO response present %v, got %v", tt.want, got)
+			}
+		})
+	}
+}
+
 func TestAnalyzeUseCase_LoadExecutionConfig(t *testing.T) {
 	useCase := &AnalyzeUseCase{configLoader: service.NewAnalyzeConfigurationLoader()}
 
