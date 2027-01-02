@@ -625,3 +625,440 @@ func TestIsNestingNode(t *testing.T) {
 		})
 	}
 }
+
+func parseFirstFunctionForNesting(t *testing.T, source string) *parser.Node {
+	t.Helper()
+
+	p := parser.New()
+	parseResult, err := p.Parse(context.Background(), []byte(source))
+	if err != nil {
+		t.Fatalf("Failed to parse source: %v", err)
+	}
+
+	for _, stmt := range parseResult.AST.Body {
+		if stmt.Type == parser.NodeFunctionDef || stmt.Type == parser.NodeAsyncFunctionDef {
+			return stmt
+		}
+	}
+	t.Fatalf("No function definition found in parsed AST for:\n%s", source)
+	return nil
+}
+
+func TestCalculateMaxNestingDepth_ComprehensionsAndLambdasInExpressions(t *testing.T) {
+	tests := []struct {
+		name      string
+		source    string
+		wantDepth int
+		wantLine  int
+	}{
+		{
+			name:      "return_list_comp",
+			source:    "def f(xs):\n    return [x for x in xs]\n",
+			wantDepth: 1,
+			wantLine:  2,
+		},
+		{
+			name:      "return_lambda",
+			source:    "def f():\n    return lambda x: x + 1\n",
+			wantDepth: 1,
+			wantLine:  2,
+		},
+		{
+			name:      "assign_list_comp",
+			source:    "def f(xs):\n    y = [x for x in xs]\n    return y\n",
+			wantDepth: 1,
+			wantLine:  2,
+		},
+		{
+			name:      "ann_assign_set_comp",
+			source:    "def f(xs):\n    y: set[int] = {x for x in xs}\n    return y\n",
+			wantDepth: 1,
+			wantLine:  2,
+		},
+		{
+			name:      "aug_assign_list_comp",
+			source:    "def f(xs, ys):\n    xs += [x for x in ys]\n    return xs\n",
+			wantDepth: 1,
+			wantLine:  2,
+		},
+		{
+			name:      "call_arg_gen_exp",
+			source:    "def f(xs):\n    return any(x > 0 for x in xs)\n",
+			wantDepth: 1,
+			wantLine:  2,
+		},
+		{
+			name:      "call_keyword_lambda",
+			source:    "def f(xs):\n    return sorted(xs, key=lambda x: x)\n",
+			wantDepth: 1,
+			wantLine:  2,
+		},
+		{
+			name:      "call_callee_lambda",
+			source:    "def f():\n    return (lambda x: x)(1)\n",
+			wantDepth: 1,
+			wantLine:  2,
+		},
+		{
+			name:      "binop_left_and_right",
+			source:    "def f(a, b):\n    return [x for x in a] + [y for y in b]\n",
+			wantDepth: 1,
+			wantLine:  2,
+		},
+		{
+			name:      "binop_right_only",
+			source:    "def f(base, b):\n    return base + [y for y in b]\n",
+			wantDepth: 1,
+			wantLine:  2,
+		},
+		{
+			name:      "compare_left",
+			source:    "def f(a):\n    return len([x for x in a]) > 0\n",
+			wantDepth: 1,
+			wantLine:  2,
+		},
+		{
+			name:      "unary_op_value",
+			source:    "def f(xs):\n    return not any(x for x in xs)\n",
+			wantDepth: 1,
+			wantLine:  2,
+		},
+		{
+			name:      "subscript_value",
+			source:    "def f(xs):\n    return [x for x in xs][0]\n",
+			wantDepth: 1,
+			wantLine:  2,
+		},
+		{
+			name:      "attribute_value",
+			source:    "def f(xs):\n    return [x for x in xs].copy()\n",
+			wantDepth: 1,
+			wantLine:  2,
+		},
+		{
+			name:      "fstring_formatted_value",
+			source:    "def f(xs):\n    return f\"{[x for x in xs]}\"\n",
+			wantDepth: 1,
+			wantLine:  2,
+		},
+		{
+			name:      "yield_comp",
+			source:    "def f(xs):\n    yield [x for x in xs]\n",
+			wantDepth: 1,
+			wantLine:  2,
+		},
+		{
+			name:      "yield_from_gen",
+			source:    "def f(xs):\n    yield from (x for x in xs)\n",
+			wantDepth: 1,
+			wantLine:  2,
+		},
+		{
+			name:      "await_call_gen",
+			source:    "async def f(xs):\n    return await gather(*(g(x) for x in xs))\n",
+			wantDepth: 1,
+			wantLine:  2,
+		},
+		{
+			name:      "walrus_comp",
+			source:    "def f(xs):\n    return (y := [x for x in xs])\n",
+			wantDepth: 1,
+			wantLine:  2,
+		},
+		{
+			name:      "assign_target_subscript",
+			source:    "def f(a, xs):\n    a[next(i for i in xs)] = 1\n",
+			wantDepth: 1,
+			wantLine:  2,
+		},
+		{
+			name:      "delete_target_subscript",
+			source:    "def f(a, xs):\n    del a[next(i for i in xs)]\n",
+			wantDepth: 1,
+			wantLine:  2,
+		},
+		{
+			name:      "raise_comp",
+			source:    "def f(xs):\n    raise ValueError([x for x in xs])\n",
+			wantDepth: 1,
+			wantLine:  2,
+		},
+		{
+			name:      "assert_comp",
+			source:    "def f(xs):\n    assert any(x for x in xs)\n",
+			wantDepth: 1,
+			wantLine:  2,
+		},
+		{
+			name:      "ternary_comp",
+			source:    "def f(cond, xs):\n    return [x for x in xs] if cond else []\n",
+			wantDepth: 1,
+			wantLine:  2,
+		},
+		{
+			name:      "dict_comp",
+			source:    "def f(items):\n    return {k: v for k, v in items}\n",
+			wantDepth: 1,
+			wantLine:  2,
+		},
+		{
+			name:      "double_for_flat_comp",
+			source:    "def f(m):\n    return [x for r in m for x in r]\n",
+			wantDepth: 1,
+			wantLine:  2,
+		},
+		{
+			name:      "plain_and_none_expressions",
+			source:    "def f(xs):\n    a = None\n    b = []\n    return a, b\n",
+			wantDepth: 0,
+			wantLine:  0,
+		},
+	}
+
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			funcNode := parseFirstFunctionForNesting(t, tt.source)
+			result := CalculateMaxNestingDepth(funcNode)
+			if result.MaxDepth != tt.wantDepth {
+				t.Errorf("MaxDepth = %d, want %d", result.MaxDepth, tt.wantDepth)
+			}
+			if result.DeepestNestingLine != tt.wantLine {
+				t.Errorf("DeepestNestingLine = %d, want %d", result.DeepestNestingLine, tt.wantLine)
+			}
+		})
+	}
+}
+
+func TestCalculateMaxNestingDepth_NestedComprehensionsAndControlFlow(t *testing.T) {
+	tests := []struct {
+		name      string
+		source    string
+		wantDepth int
+		wantLine  int
+	}{
+		{
+			name:      "nested_list_comp",
+			source:    "def f(m):\n    return [[z for z in r] for r in m]\n",
+			wantDepth: 2,
+			wantLine:  2,
+		},
+		{
+			name:      "nested_dict_comp_value",
+			source:    "def f(d):\n    return {k: [v for v in vs] for k, vs in d.items()}\n",
+			wantDepth: 2,
+			wantLine:  2,
+		},
+		{
+			name:      "nested_comp_iter",
+			source:    "def f(ys):\n    return [x for x in (y for y in ys)]\n",
+			wantDepth: 2,
+			wantLine:  2,
+		},
+		{
+			name:      "nested_comp_filter",
+			source:    "def f(xs):\n    return [x for x in xs if any(y for y in x)]\n",
+			wantDepth: 2,
+			wantLine:  2,
+		},
+		{
+			name:      "lambda_with_comp_body",
+			source:    "def f(xs):\n    return sorted(xs, key=lambda r: [x for x in r])\n",
+			wantDepth: 2,
+			wantLine:  2,
+		},
+		{
+			name:      "if_body_comp",
+			source:    "def f(cond, xs):\n    if cond:\n        return [x for x in xs]\n",
+			wantDepth: 2,
+			wantLine:  3,
+		},
+		{
+			name:      "elif_body_comp",
+			source:    "def f(a, b, xs):\n    if a:\n        pass\n    elif b:\n        return [x for x in xs]\n",
+			wantDepth: 2,
+			wantLine:  5,
+		},
+		{
+			name:      "else_after_elif_body_comp",
+			source:    "def f(a, b, xs):\n    if a:\n        pass\n    elif b:\n        pass\n    else:\n        return [x for x in xs]\n",
+			wantDepth: 2,
+			wantLine:  7,
+		},
+		{
+			name:      "with_body_comp",
+			source:    "def f(ctx, xs):\n    with ctx():\n        return [x for x in xs]\n",
+			wantDepth: 2,
+			wantLine:  3,
+		},
+		{
+			name:      "async_with_body_comp",
+			source:    "async def f(ctx, xs):\n    async with ctx():\n        return [x for x in xs]\n",
+			wantDepth: 2,
+			wantLine:  3,
+		},
+		{
+			name:      "match_case_guard_gen",
+			source:    "def f(v):\n    match v:\n        case x if any(y for y in x):\n            pass\n",
+			wantDepth: 2,
+			wantLine:  3,
+		},
+		{
+			name:      "for_else_body_comp",
+			source:    "def f(xs, ys):\n    for x in xs:\n        pass\n    else:\n        return [y for y in ys]\n",
+			wantDepth: 2,
+			wantLine:  5,
+		},
+	}
+
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			funcNode := parseFirstFunctionForNesting(t, tt.source)
+			result := CalculateMaxNestingDepth(funcNode)
+			if result.MaxDepth != tt.wantDepth {
+				t.Errorf("MaxDepth = %d, want %d", result.MaxDepth, tt.wantDepth)
+			}
+			if result.DeepestNestingLine != tt.wantLine {
+				t.Errorf("DeepestNestingLine = %d, want %d", result.DeepestNestingLine, tt.wantLine)
+			}
+		})
+	}
+}
+
+func TestCalculateMaxNestingDepth_HeaderExpressionsNotInflated(t *testing.T) {
+	tests := []struct {
+		name      string
+		source    string
+		wantDepth int
+		wantLine  int
+	}{
+		{
+			name:      "if_condition_gen",
+			source:    "def f(xs):\n    if any(x for x in xs):\n        pass\n",
+			wantDepth: 1,
+			wantLine:  2,
+		},
+		{
+			name:      "elif_condition_gen",
+			source:    "def f(a, xs):\n    if a:\n        pass\n    elif any(x for x in xs):\n        pass\n",
+			wantDepth: 1,
+			wantLine:  2,
+		},
+		{
+			name:      "chained_elif_condition_gen",
+			source:    "def f(a, b, xs):\n    if a:\n        pass\n    elif b:\n        pass\n    elif any(x for x in xs):\n        pass\n",
+			wantDepth: 1,
+			wantLine:  2,
+		},
+		{
+			name:      "while_condition_gen",
+			source:    "def f(xs):\n    while any(x for x in xs):\n        pass\n",
+			wantDepth: 1,
+			wantLine:  2,
+		},
+		{
+			name:      "for_iter_gen",
+			source:    "def f(ys):\n    for x in (y for y in ys):\n        pass\n",
+			wantDepth: 1,
+			wantLine:  2,
+		},
+		{
+			name:      "async_for_iter_gen",
+			source:    "async def f(ys):\n    async for x in (y for y in ys):\n        pass\n",
+			wantDepth: 1,
+			wantLine:  2,
+		},
+		{
+			name:      "with_item_gen",
+			source:    "def f(ctx, xs):\n    with ctx(x for x in xs):\n        pass\n",
+			wantDepth: 1,
+			wantLine:  2,
+		},
+		{
+			name:      "async_with_item_gen",
+			source:    "async def f(ctx, xs):\n    async with ctx(x for x in xs):\n        pass\n",
+			wantDepth: 1,
+			wantLine:  2,
+		},
+		{
+			name:      "match_subject_gen",
+			source:    "def f(xs):\n    match (x for x in xs):\n        case _:\n            pass\n",
+			wantDepth: 1,
+			wantLine:  2,
+		},
+		{
+			name:      "if_condition_nested_comp",
+			source:    "def f(xs):\n    if any([y for y in x] for x in xs):\n        pass\n",
+			wantDepth: 2,
+			wantLine:  2,
+		},
+		{
+			name:      "elif_condition_nested_comp",
+			source:    "def f(a, xs):\n    if a:\n        pass\n    elif any([y for y in x] for x in xs):\n        pass\n",
+			wantDepth: 2,
+			wantLine:  4,
+		},
+		{
+			name:      "nested_if_elif_condition_gen",
+			source:    "def f(a, b, xs):\n    if a:\n        if b:\n            pass\n        elif any(x for x in xs):\n            pass\n",
+			wantDepth: 2,
+			wantLine:  3,
+		},
+	}
+
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			funcNode := parseFirstFunctionForNesting(t, tt.source)
+			result := CalculateMaxNestingDepth(funcNode)
+			if result.MaxDepth != tt.wantDepth {
+				t.Errorf("MaxDepth = %d, want %d", result.MaxDepth, tt.wantDepth)
+			}
+			if result.DeepestNestingLine != tt.wantLine {
+				t.Errorf("DeepestNestingLine = %d, want %d", result.DeepestNestingLine, tt.wantLine)
+			}
+		})
+	}
+}
+
+func TestCalculateMaxNestingDepth_NestedScopeBoundariesParsed(t *testing.T) {
+	tests := []struct {
+		name   string
+		source string
+	}{
+		{
+			name: "nested_def_with_comp_and_decorated_lambda",
+			source: `def outer(xs):
+    @dec(lambda x: x)
+    def inner():
+        return [x for x in xs]
+    return inner
+`,
+		},
+		{
+			name: "nested_async_def_with_comp",
+			source: `def outer(xs):
+    async def inner():
+        return [x for x in xs]
+    return inner
+`,
+		},
+		{
+			name: "nested_class_with_comp_and_decorated_lambda",
+			source: `def outer(xs):
+    @dec(lambda x: x)
+    class Inner:
+        items = [x for x in xs]
+    return Inner
+`,
+		},
+	}
+
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			funcNode := parseFirstFunctionForNesting(t, tt.source)
+			result := CalculateMaxNestingDepth(funcNode)
+			if result.MaxDepth != 0 {
+				t.Errorf("MaxDepth = %d, want 0", result.MaxDepth)
+			}
+		})
+	}
+}

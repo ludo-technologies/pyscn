@@ -50,6 +50,23 @@ func traverseForNesting(node *parser.Node, currentDepth int, result *NestingDept
 	if node.Type == parser.NodeFunctionDef || node.Type == parser.NodeAsyncFunctionDef || node.Type == parser.NodeClassDef {
 		return
 	}
+	if node.Type == parser.NodeElifClause {
+		// An elif clause sits at its enclosing if's depth, so its condition is
+		// evaluated at currentDepth while its body and trailing else sit one
+		// level deeper, matching the parent if.
+		traverseForNesting(node.Test, currentDepth, result)
+		for _, bodyNode := range node.Body {
+			traverseForNesting(bodyNode, currentDepth+1, result)
+		}
+		for _, elseNode := range node.Orelse {
+			if elseNode != nil && elseNode.Type == parser.NodeElifClause {
+				traverseForNesting(elseNode, currentDepth, result)
+			} else {
+				traverseForNesting(elseNode, currentDepth+1, result)
+			}
+		}
+		return
+	}
 
 	// Check if current node increases nesting level
 	newDepth := currentDepth
@@ -63,49 +80,26 @@ func traverseForNesting(node *parser.Node, currentDepth int, result *NestingDept
 		}
 	}
 
-	// Traverse body statements (for compound statements)
-	for _, bodyNode := range node.Body {
-		traverseForNesting(bodyNode, newDepth, result)
-	}
-
-	// Traverse else/elif clauses
-	for _, elseNode := range node.Orelse {
-		traverseForNesting(elseNode, newDepth, result)
-	}
-
-	// Traverse exception handlers (for try statements)
-	for _, handler := range node.Handlers {
-		traverseForNesting(handler, newDepth, result)
-	}
-
-	// Traverse finally block
-	for _, finalNode := range node.Finalbody {
-		traverseForNesting(finalNode, newDepth, result)
-	}
-
-	// Traverse regular children (for expressions and other nodes)
-	for _, child := range node.Children {
-		traverseForNesting(child, newDepth, result)
-	}
-
-	// Traverse conditional test expressions (but don't increase depth)
-	if node.Test != nil {
-		traverseForNesting(node.Test, currentDepth, result)
-	}
-
-	// Traverse iterator expressions
-	if node.Iter != nil {
-		traverseForNesting(node.Iter, currentDepth, result)
-	}
-
-	// Handle comprehensions (list/dict/set comprehensions, generator expressions)
-	// These also introduce nesting
-	if isComprehensionNode(node) {
-		// Traverse comprehension elements
-		for _, arg := range node.Args {
-			traverseForNesting(arg, newDepth, result)
+	for _, child := range parser.OrderedChildren(node, nil) {
+		childDepth := newDepth
+		if isHeaderChild(node, child) {
+			childDepth = currentDepth
 		}
+		traverseForNesting(child, childDepth, result)
 	}
+}
+
+// isHeaderChild reports whether child belongs to node's header (evaluated at
+// currentDepth before entering node's body) or is a chained elif arm at the
+// same nesting level as its parent if.
+func isHeaderChild(node, child *parser.Node) bool {
+	if child == node.Test || child == node.Iter {
+		return true
+	}
+	if (node.Type == parser.NodeWith || node.Type == parser.NodeAsyncWith) && child.Type == parser.NodeWithItem {
+		return true
+	}
+	return node.Type == parser.NodeIf && child.Type == parser.NodeElifClause
 }
 
 // isNestingNode determines if a node type increases nesting depth
