@@ -57,29 +57,14 @@ func (d *HiddenDependencyDetector) collectModuleVariables(ast *parser.Node) {
 			continue
 		}
 
-		// Handle assignments
-		if node.Type == parser.NodeAssign {
+		// Handle assignments and annotated assignments
+		if node.Type == parser.NodeAssign || node.Type == parser.NodeAnnAssign {
 			for _, target := range node.Targets {
 				if target != nil && target.Type == parser.NodeName {
 					if d.isMutableModuleVariable(target.Name) {
 						d.moduleVariables[target.Name] = true
 					}
 				}
-			}
-		}
-
-		// Handle annotated assignments
-		if node.Type == parser.NodeAnnAssign {
-			for _, target := range node.Targets {
-				if target != nil && target.Type == parser.NodeName {
-					if d.isMutableModuleVariable(target.Name) {
-						d.moduleVariables[target.Name] = true
-					}
-				}
-			}
-			// Also check Name field for simple annotations
-			if node.Name != "" && d.isMutableModuleVariable(node.Name) {
-				d.moduleVariables[node.Name] = true
 			}
 		}
 	}
@@ -292,21 +277,14 @@ func (d *HiddenDependencyDetector) hasSingletonPattern(class *parser.Node) bool 
 			continue
 		}
 
-		// Check assignments at class level
-		if node.Type == parser.NodeAssign {
+		// Check assignments and annotated assignments at class level
+		if node.Type == parser.NodeAssign || node.Type == parser.NodeAnnAssign {
 			for _, target := range node.Targets {
 				if target != nil && target.Type == parser.NodeName {
 					if target.Name == "_instance" || target.Name == "__instance" {
 						return true
 					}
 				}
-			}
-		}
-
-		// Check annotated assignments
-		if node.Type == parser.NodeAnnAssign {
-			if node.Name == "_instance" || node.Name == "__instance" {
-				return true
 			}
 		}
 	}
@@ -396,16 +374,11 @@ func (d *HiddenDependencyDetector) collectLocalVariables(funcNode *parser.Node) 
 
 	// Add assigned variables
 	funcNode.Walk(func(node *parser.Node) bool {
-		if node.Type == parser.NodeAssign {
+		if node.Type == parser.NodeAssign || node.Type == parser.NodeAnnAssign {
 			for _, target := range node.Targets {
 				if target != nil && target.Type == parser.NodeName {
 					locals[target.Name] = true
 				}
-			}
-		}
-		if node.Type == parser.NodeAnnAssign {
-			if node.Name != "" {
-				locals[node.Name] = true
 			}
 		}
 		if node.Type == parser.NodeImport {

@@ -146,8 +146,8 @@ func (d *ConcreteDependencyDetector) findInstantiations(funcNode *parser.Node, o
 
 	// Use WalkDeep to traverse including Value field
 	funcNode.WalkDeep(func(node *parser.Node) bool {
-		// Only check Assign nodes - the Call is in the Value field
-		if node.Type == parser.NodeAssign {
+		// Check Assign and AnnAssign nodes - the Call is in the Value field
+		if node.Type == parser.NodeAssign || node.Type == parser.NodeAnnAssign {
 			if node.Value != nil {
 				if valueNode, ok := node.Value.(*parser.Node); ok {
 					if valueNode.Type == parser.NodeCall {
