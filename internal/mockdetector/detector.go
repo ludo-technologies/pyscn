@@ -3,6 +3,7 @@ package mockdetector
 import (
 	"context"
 	"fmt"
+	"strings"
 
 	"github.com/ludo-technologies/pyscn/domain"
 	"github.com/ludo-technologies/pyscn/internal/parser"
@@ -290,28 +291,35 @@ func (d *Detector) analyzeAssignment(node *sitter.Node, source []byte) *domain.M
 	return nil
 }
 
-// extractStringContent removes quotes from a Python string literal.
+// isValidStringPrefix reports whether prefix is a valid Python string or bytes literal prefix.
+func isValidStringPrefix(prefix string) bool {
+	switch strings.ToLower(prefix) {
+	case "", "r", "u", "f", "b", "rf", "fr", "rb", "br":
+		return true
+	default:
+		return false
+	}
+}
+
+// extractStringContent removes Python string prefixes and quotes from a string literal.
 func extractStringContent(s string) string {
-	if len(s) < 2 {
+	quoteIdx := strings.IndexAny(s, `"'`)
+	if quoteIdx == -1 || !isValidStringPrefix(s[:quoteIdx]) {
 		return s
 	}
 
-	// Handle triple-quoted strings
-	if len(s) >= 6 && (s[:3] == `"""` || s[:3] == `'''`) {
-		return s[3 : len(s)-3]
-	}
-
-	// Handle f-strings
-	if len(s) >= 2 && (s[0] == 'f' || s[0] == 'F') {
-		if len(s) >= 3 {
-			return extractStringContent(s[1:])
+	quoted := s[quoteIdx:]
+	if strings.HasPrefix(quoted, `"""`) || strings.HasPrefix(quoted, `'''`) {
+		quote := quoted[:3]
+		if len(quoted) >= 6 && strings.HasSuffix(quoted, quote) {
+			return quoted[3 : len(quoted)-3]
 		}
 		return s
 	}
 
-	// Handle regular strings (Python only uses single and double quotes)
-	if s[0] == '"' || s[0] == '\'' {
-		return s[1 : len(s)-1]
+	quote := quoted[0]
+	if len(quoted) >= 2 && quoted[len(quoted)-1] == quote {
+		return quoted[1 : len(quoted)-1]
 	}
 
 	return s

@@ -368,3 +368,102 @@ func TestHeuristics_CheckString_Keywords_WordBoundary(t *testing.T) {
 		}
 	}
 }
+
+func TestHeuristics_CaseInsensitiveCustomPatterns(t *testing.T) {
+	h := NewHeuristics([]string{"ACME", "StubData"}, []string{"Example.COM", "Staging.TEST"})
+
+	t.Run("identifier matches mixed-case custom keywords", func(t *testing.T) {
+		for _, ident := range []string{"acme_client", "ACME_CLIENT", "my_stubdata_id"} {
+			matches := h.CheckIdentifier(ident)
+			if len(matches) == 0 {
+				t.Errorf("expected keyword match for identifier %q, got none", ident)
+			}
+		}
+		if matches := h.CheckIdentifier("production_client"); len(matches) != 0 {
+			t.Errorf("did not expect keyword match for normal identifier, got %v", matches)
+		}
+		if matches := h.CheckIdentifier(""); len(matches) != 0 {
+			t.Errorf("did not expect keyword match for empty identifier, got %v", matches)
+		}
+	})
+
+	t.Run("string matches mixed-case custom keywords", func(t *testing.T) {
+		for _, s := range []string{"acme_payload", "use stubdata here"} {
+			matches := h.CheckString(s)
+			found := false
+			for _, m := range matches {
+				if m.Type == domain.MockDataTypeKeyword {
+					found = true
+					break
+				}
+			}
+			if !found {
+				t.Errorf("expected keyword match for string %q, got %v", s, matches)
+			}
+		}
+		if matches := h.CheckString("production_payload"); len(matches) != 0 {
+			t.Errorf("did not expect matches for normal string, got %v", matches)
+		}
+		if matches := h.CheckString(""); len(matches) != 0 {
+			t.Errorf("did not expect matches for empty string, got %v", matches)
+		}
+	})
+
+	t.Run("string matches mixed-case custom domains", func(t *testing.T) {
+		for _, s := range []string{"https://example.com/v1", "https://api.STAGING.test/health"} {
+			matches := h.CheckString(s)
+			found := false
+			for _, m := range matches {
+				if m.Type == domain.MockDataTypeDomain {
+					found = true
+					break
+				}
+			}
+			if !found {
+				t.Errorf("expected domain match for string %q, got %v", s, matches)
+			}
+		}
+		for _, m := range h.CheckString("https://api.production.io/health") {
+			if m.Type == domain.MockDataTypeDomain {
+				t.Errorf("did not expect domain match for production URL, got %v", m)
+			}
+		}
+	})
+}
+
+func TestHeuristics_CheckString_EmbeddedAndMixedCaseUUID(t *testing.T) {
+	h := NewHeuristics(nil, nil)
+
+	tests := []struct {
+		name    string
+		input   string
+		wantHit bool
+	}{
+		{"nil uuid in URL", "https://api.prod.io/00000000-0000-0000-0000-000000000000", true},
+		{"ones uuid with urn prefix", "urn:uuid:11111111-1111-1111-1111-111111111111", true},
+		{"sequential placeholder uuid in query", "tenant=12345678-1234-5678-1234-567812345678&active=1", true},
+		{"low-entropy uuid after random uuid", "https://api.prod.io/orgs/550e8400-e29b-41d4-a716-446655440000/users/00000000-0000-0000-0000-000000000000", true},
+		{"mixed-case two-char uuid", "ABABABAB-abab-ABAB-abab-ABABABABABAB", true},
+		{"random uuid in URL", "https://api.prod.io/550e8400-e29b-41d4-a716-446655440000", false},
+		{"empty string", "", false},
+	}
+
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			matches := h.CheckString(tt.input)
+			found := false
+			for _, m := range matches {
+				if m.Type == domain.MockDataTypeUUID {
+					found = true
+					break
+				}
+			}
+			if tt.wantHit && !found {
+				t.Errorf("expected UUID match for %q, got none (matches=%v)", tt.input, matches)
+			}
+			if !tt.wantHit && found {
+				t.Errorf("did not expect UUID match for %q, got one", tt.input)
+			}
+		})
+	}
+}

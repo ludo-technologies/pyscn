@@ -138,7 +138,11 @@ func (h *Heuristics) CheckIdentifier(name string) []Match {
 
 	lower := strings.ToLower(name)
 	for _, keyword := range h.Keywords {
-		if containsWordBoundary(lower, keyword) {
+		normalized := strings.ToLower(keyword)
+		if normalized == "" {
+			continue
+		}
+		if containsWordBoundary(lower, normalized) {
 			matches = append(matches, Match{
 				Value:       name,
 				Type:        domain.MockDataTypeKeyword,
@@ -157,7 +161,11 @@ func (h *Heuristics) CheckIdentifier(name string) []Match {
 func (h *Heuristics) checkKeywords(value string) *Match {
 	lower := strings.ToLower(value)
 	for _, keyword := range h.Keywords {
-		if containsWordBoundary(lower, keyword) {
+		normalized := strings.ToLower(keyword)
+		if normalized == "" {
+			continue
+		}
+		if containsWordBoundary(lower, normalized) {
 			return &Match{
 				Value:       value,
 				Type:        domain.MockDataTypeKeyword,
@@ -174,6 +182,9 @@ func (h *Heuristics) checkKeywords(value string) *Match {
 // A word boundary is defined as: start/end of string, or non-alphanumeric characters like '_', '-', '.', etc.
 // This prevents false positives like "contest" matching "test".
 func containsWordBoundary(s, keyword string) bool {
+	if keyword == "" {
+		return false
+	}
 	idx := strings.Index(s, keyword)
 	for idx != -1 {
 		// Check left boundary
@@ -209,7 +220,11 @@ func isAlphaNum(b byte) bool {
 func (h *Heuristics) checkDomains(value string) *Match {
 	lower := strings.ToLower(value)
 	for _, d := range h.Domains {
-		if strings.Contains(lower, d) {
+		normalized := strings.ToLower(d)
+		if normalized == "" {
+			continue
+		}
+		if strings.Contains(lower, normalized) {
 			return &Match{
 				Value:       value,
 				Type:        domain.MockDataTypeDomain,
@@ -252,19 +267,17 @@ func (h *Heuristics) checkPhone(value string) *Match {
 
 // checkUUID checks for low-entropy UUIDs.
 func (h *Heuristics) checkUUID(value string) *Match {
-	if !h.uuidPattern.MatchString(value) {
-		return nil
-	}
-
-	// Check for low entropy (repeated characters)
-	cleaned := strings.ReplaceAll(value, "-", "")
-	if isLowEntropyUUID(cleaned) {
-		return &Match{
-			Value:       value,
-			Type:        domain.MockDataTypeUUID,
-			Severity:    domain.MockDataSeverityWarning,
-			Description: "Low-entropy UUID detected",
-			Rationale:   "UUID has low randomness (placeholder pattern)",
+	for _, candidate := range h.uuidPattern.FindAllString(value, -1) {
+		// Check for low entropy (repeated characters)
+		cleaned := strings.ReplaceAll(candidate, "-", "")
+		if isLowEntropyUUID(cleaned) {
+			return &Match{
+				Value:       value,
+				Type:        domain.MockDataTypeUUID,
+				Severity:    domain.MockDataSeverityWarning,
+				Description: "Low-entropy UUID detected",
+				Rationale:   "UUID has low randomness (placeholder pattern)",
+			}
 		}
 	}
 	return nil
@@ -272,6 +285,11 @@ func (h *Heuristics) checkUUID(value string) *Match {
 
 // isLowEntropyUUID checks if a UUID string (without dashes) has low entropy.
 func isLowEntropyUUID(cleaned string) bool {
+	if cleaned == "" {
+		return false
+	}
+	cleaned = strings.ToLower(cleaned)
+
 	// Check for all zeros, all ones, or sequential patterns
 	allSame := true
 	firstChar := cleaned[0]
