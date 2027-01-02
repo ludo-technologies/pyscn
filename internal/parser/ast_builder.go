@@ -1891,19 +1891,11 @@ func (b *ASTBuilder) populateWithItemFromAsPattern(node *Node, tsNode *sitter.No
 		return nil
 	}
 
-	// tree-sitter-python leaves the context expression unnamed; only the alias has a field name.
-	childCount := int(tsNode.ChildCount())
-	for i := 0; i < childCount; i++ {
-		child := tsNode.Child(i)
-		if child == nil || b.isTrivia(child) || !child.IsNamed() || tsNode.FieldNameForChild(i) == "alias" {
-			continue
-		}
-		node.Value = b.buildNode(child)
-		break
-	}
-	if node.Value == nil {
+	value := b.asPatternValue(tsNode)
+	if value == nil {
 		return nil
 	}
+	node.Value = b.buildNode(value)
 
 	if alias := b.getChildByFieldName(tsNode, "alias"); alias != nil {
 		// tree-sitter-python wraps the actual target in an `as_pattern_target` node;
@@ -1934,6 +1926,20 @@ func (b *ASTBuilder) populateWithItemFromAsPattern(node *Node, tsNode *sitter.No
 	return node
 }
 
+// asPatternValue returns the expression before `as` in an as_pattern node.
+// tree-sitter-python leaves it unnamed; only the alias has a field name.
+func (b *ASTBuilder) asPatternValue(tsNode *sitter.Node) *sitter.Node {
+	childCount := int(tsNode.ChildCount())
+	for i := 0; i < childCount; i++ {
+		child := tsNode.Child(i)
+		if child == nil || b.isTrivia(child) || !child.IsNamed() || tsNode.FieldNameForChild(i) == "alias" {
+			continue
+		}
+		return child
+	}
+	return nil
+}
+
 // buildExceptHandler builds an except handler node
 func (b *ASTBuilder) buildExceptHandler(tsNode *sitter.Node) *Node {
 	node := NewNode(NodeExceptHandler)
@@ -1951,7 +1957,7 @@ func (b *ASTBuilder) buildExceptHandler(tsNode *sitter.Node) *Node {
 		switch child.Type() {
 		case "as_pattern":
 			// Exception type and optional name
-			if exType := b.getChildByFieldName(child, "type"); exType != nil {
+			if exType := b.asPatternValue(child); exType != nil {
 				types = append(types, b.buildNode(exType))
 			}
 			if alias := b.getChildByFieldName(child, "alias"); alias != nil {

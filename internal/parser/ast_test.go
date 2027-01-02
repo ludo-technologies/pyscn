@@ -941,6 +941,8 @@ except* ValueError as err:
     handle(err)
 `,
 			wantHandlers:   1,
+			wantFirstType:  NodeName,
+			wantFirstNames: []string{"ValueError"},
 			wantFirstAlias: "err",
 			wantBodyCount:  1,
 		},
@@ -953,6 +955,8 @@ except* (ValueError, TypeError) as eg:
         handle(eg)
 `,
 			wantHandlers:   1,
+			wantFirstType:  NodeTuple,
+			wantFirstNames: []string{"ValueError", "TypeError"},
 			wantFirstAlias: "eg",
 			wantBodyCount:  1,
 		},
@@ -970,6 +974,8 @@ finally:
     cleanup()
 `,
 			wantHandlers:   2,
+			wantFirstType:  NodeName,
+			wantFirstNames: []string{"ValueError"},
 			wantFirstAlias: "ve",
 			wantBodyCount:  1,
 			wantHasElse:    true,
@@ -986,13 +992,42 @@ except* ValueError, TypeError:
 			wantBodyCount: 1,
 		},
 		{
-			name: "regular except unchanged",
+			name: "regular except with alias",
 			source: `try:
     risky()
 except ValueError as err:
     handle(err)
 `,
 			wantHandlers:   1,
+			wantFirstType:  NodeName,
+			wantFirstNames: []string{"ValueError"},
+			wantFirstAlias: "err",
+			wantBodyCount:  1,
+		},
+		{
+			name: "dotted type with alias",
+			source: `try:
+    risky()
+except errors.PaymentError as err:
+    handle(err)
+`,
+			wantHandlers:   1,
+			wantFirstType:  NodeAttribute,
+			wantFirstNames: []string{"errors"},
+			wantFirstAlias: "err",
+			wantBodyCount:  1,
+		},
+		{
+			name: "line continuation before the type with alias",
+			source: `try:
+    risky()
+except \
+        ValueError as err:
+    handle(err)
+`,
+			wantHandlers:   1,
+			wantFirstType:  NodeName,
+			wantFirstNames: []string{"ValueError"},
 			wantFirstAlias: "err",
 			wantBodyCount:  1,
 		},
