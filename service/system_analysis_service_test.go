@@ -845,3 +845,154 @@ func TestFindLayerForModule_CaseInsensitive(t *testing.T) {
 		})
 	}
 }
+
+func TestAnalyzeArchitectureRespectsValidateArchitecture(t *testing.T) {
+	root := t.TempDir()
+	require.NoError(t, os.WriteFile(filepath.Join(root, "pyproject.toml"), []byte("[project]\nname = \"validate-layers-test\"\n"), 0o644))
+
+	files := map[string]string{
+		"app/__init__.py":           "",
+		"app/domain/__init__.py":    "",
+		"app/domain/order.py":       "from app.api.server import serve\n\ndef make_order():\n    return serve()\n",
+		"app/api/__init__.py":       "",
+		"app/api/server.py":         "def serve():\n    return 1\n",
+		"app/orders/__init__.py":    "",
+		"app/orders/intake.py":      "from app.billing.invoice import bill\n",
+		"app/orders/worker.py":      "from app.reporting.export import export_report\n",
+		"app/orders/admin.py":       "from app.auth.policy import check\n",
+		"app/billing/__init__.py":   "",
+		"app/billing/invoice.py":    "def bill():\n    return 1\n",
+		"app/reporting/__init__.py": "",
+		"app/reporting/export.py":   "def export_report():\n    return 1\n",
+		"app/auth/__init__.py":      "",
+		"app/auth/policy.py":        "def check():\n    return True\n",
+	}
+
+	var paths []string
+	for name, content := range files {
+		path := filepath.Join(root, name)
+		require.NoError(t, os.MkdirAll(filepath.Dir(path), 0o755))
+		require.NoError(t, os.WriteFile(path, []byte(content), 0o644))
+		paths = append(paths, path)
+	}
+
+	explicitRules := &domain.ArchitectureRules{
+		Layers: []domain.Layer{
+			{Name: "domain", Packages: []string{"domain"}},
+			{Name: "presentation", Packages: []string{"api"}},
+		},
+		Rules: []domain.LayerRule{
+			{From: "domain", Deny: []string{"presentation"}},
+		},
+	}
+
+	svc := NewSystemAnalysisService()
+
+	t.Run("disabled with explicit rules skips layers and preserves cohesion and responsibility", func(t *testing.T) {
+		result, err := svc.AnalyzeArchitecture(context.Background(), domain.SystemAnalysisRequest{
+			Paths:                  paths,
+			ProjectRoot:            root,
+			IncludeStdLib:          domain.BoolPtr(false),
+			IncludeThirdParty:      domain.BoolPtr(false),
+			FollowRelative:         domain.BoolPtr(true),
+			ValidateArchitecture:   domain.BoolPtr(false),
+			ValidateCohesion:       domain.BoolPtr(true),
+			ValidateResponsibility: domain.BoolPtr(true),
+			ArchitectureRules:      explicitRules,
+		})
+		require.NoError(t, err)
+		require.NotNil(t, result.LayerAnalysis)
+		assert.Zero(t, result.LayerAnalysis.LayersAnalyzed)
+		assert.Empty(t, result.LayerAnalysis.LayerViolations)
+		for _, v := range result.Violations {
+			assert.NotEqual(t, domain.ViolationTypeLayer, v.Type, "unexpected layer violation: %+v", v)
+		}
+		require.NotNil(t, result.CohesionAnalysis)
+		require.NotNil(t, result.ResponsibilityAnalysis)
+		assert.Contains(t, result.CohesionAnalysis.LowCohesionPackages, "app.orders")
+
+		var hasCohesionViolation bool
+		for _, v := range result.Violations {
+			if v.Type == domain.ViolationTypeCohesion && v.Module == "app.orders" {
+				hasCohesionViolation = true
+			}
+		}
+		assert.True(t, hasCohesionViolation, "expected package cohesion violation for app.orders")
+		assert.Greater(t, result.TotalRules, 0)
+		expectedCompliance := 1.0 - float64(result.WeightedViolations)/float64(result.TotalRules)
+		if expectedCompliance < 0 {
+			expectedCompliance = 0
+		}
+		assert.InDelta(t, expectedCompliance, result.ComplianceScore, 1e-9)
+	})
+
+	t.Run("disabled with auto-detected layers skips layer validation", func(t *testing.T) {
+		result, err := svc.AnalyzeArchitecture(context.Background(), domain.SystemAnalysisRequest{
+			Paths:                paths,
+			ProjectRoot:          root,
+			IncludeStdLib:        domain.BoolPtr(false),
+			IncludeThirdParty:    domain.BoolPtr(false),
+			FollowRelative:       domain.BoolPtr(true),
+			ValidateArchitecture: domain.BoolPtr(false),
+		})
+		require.NoError(t, err)
+		require.NotNil(t, result.LayerAnalysis)
+		assert.Zero(t, result.LayerAnalysis.LayersAnalyzed)
+		assert.Empty(t, result.LayerAnalysis.LayerViolations)
+		for _, v := range result.Violations {
+			assert.NotEqual(t, domain.ViolationTypeLayer, v.Type, "unexpected layer violation: %+v", v)
+		}
+		require.NotNil(t, result.CohesionAnalysis)
+		require.NotNil(t, result.ResponsibilityAnalysis)
+	})
+
+	t.Run("all architecture checks disabled returns empty result", func(t *testing.T) {
+		result, err := svc.AnalyzeArchitecture(context.Background(), domain.SystemAnalysisRequest{
+			Paths:                  paths,
+			ProjectRoot:            root,
+			IncludeStdLib:          domain.BoolPtr(false),
+			IncludeThirdParty:      domain.BoolPtr(false),
+			FollowRelative:         domain.BoolPtr(true),
+			ValidateArchitecture:   domain.BoolPtr(false),
+			ValidateCohesion:       domain.BoolPtr(false),
+			ValidateResponsibility: domain.BoolPtr(false),
+			ArchitectureRules:      explicitRules,
+		})
+		require.NoError(t, err)
+		assert.Equal(t, 1.0, result.ComplianceScore)
+		assert.Zero(t, result.TotalViolations)
+		assert.Zero(t, result.TotalRules)
+		require.NotNil(t, result.LayerAnalysis)
+		assert.Zero(t, result.LayerAnalysis.LayersAnalyzed)
+		assert.Empty(t, result.LayerAnalysis.LayerViolations)
+		assert.Empty(t, result.Violations)
+		assert.Nil(t, result.CohesionAnalysis)
+		assert.Nil(t, result.ResponsibilityAnalysis)
+	})
+
+	for _, tc := range []struct {
+		name                 string
+		validateArchitecture *bool
+		rules                *domain.ArchitectureRules
+	}{
+		{name: "nil defaults to enabled with explicit rules", validateArchitecture: nil, rules: explicitRules},
+		{name: "true enabled with explicit rules", validateArchitecture: domain.BoolPtr(true), rules: explicitRules},
+		{name: "nil defaults to enabled with auto-detected layers", validateArchitecture: nil, rules: nil},
+	} {
+		t.Run(tc.name, func(t *testing.T) {
+			result, err := svc.AnalyzeArchitecture(context.Background(), domain.SystemAnalysisRequest{
+				Paths:                paths,
+				ProjectRoot:          root,
+				IncludeStdLib:        domain.BoolPtr(false),
+				IncludeThirdParty:    domain.BoolPtr(false),
+				FollowRelative:       domain.BoolPtr(true),
+				ValidateArchitecture: tc.validateArchitecture,
+				ArchitectureRules:    tc.rules,
+			})
+			require.NoError(t, err)
+			require.NotNil(t, result.LayerAnalysis)
+			assert.Greater(t, result.LayerAnalysis.LayersAnalyzed, 0)
+			assert.NotEmpty(t, result.LayerAnalysis.LayerViolations)
+		})
+	}
+}
