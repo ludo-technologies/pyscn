@@ -1269,3 +1269,364 @@ func TestCalculateCognitiveComplexity_TryElse(t *testing.T) {
 		})
 	}
 }
+
+func TestCalculateCognitiveComplexity_HeaderExpressions(t *testing.T) {
+	tests := []struct {
+		name     string
+		source   string
+		expected int
+	}{
+		{
+			name: "with ternary context manager",
+			source: `def f(a, b, cond):
+    with (a if cond else b) as ctx:
+        pass
+`,
+			expected: 1,
+		},
+		{
+			name: "with call containing ternary",
+			source: `def f(a, b, cond):
+    with open(a if cond else b) as fh:
+        pass
+`,
+			expected: 1,
+		},
+		{
+			name: "with boolean context manager",
+			source: `def f(a, b, c):
+    with (a and b or c):
+        pass
+`,
+			expected: 2,
+		},
+		{
+			name: "with multiple context managers",
+			source: `def f(a, b, c, d, e):
+    with ctx1(a and b) as x, ctx2(c if d else e) as y:
+        pass
+`,
+			expected: 2,
+		},
+		{
+			name: "with parenthesized multiple context managers",
+			source: `def f(a, b, c, d, e):
+    with (
+        ctx1(a and b) as x,
+        ctx2(c if d else e) as y,
+    ):
+        pass
+`,
+			expected: 2,
+		},
+		{
+			name: "with context manager nested inside if",
+			source: `def f(flag, a, b, cond):
+    if flag:                     # +1 (nesting=0)
+        with (a if cond else b): # IfExp at nesting=1: +2
+            pass
+`,
+			expected: 3,
+		},
+		{
+			name: "with compound as target containing ternary",
+			source: `def f(d, x, y, cond):
+    with ctx() as (a, d[x if cond else y]):
+        pass
+`,
+			expected: 1,
+		},
+		{
+			name: "with plain context manager unchanged",
+			source: `def f():
+    with open("f") as fh:
+        if fh.read():  # +2 (nesting=1)
+            pass
+`,
+			expected: 2,
+		},
+		{
+			name: "async with ternary context manager",
+			source: `async def f(a, b, cond):
+    async with (a if cond else b) as ctx:
+        pass
+`,
+			expected: 1,
+		},
+		{
+			name: "async with boolean context manager",
+			source: `async def f(a, b, c):
+    async with (a and b or c):
+        pass
+`,
+			expected: 2,
+		},
+		{
+			name: "async with context manager nested inside if",
+			source: `async def f(flag, a, b, cond):
+    if flag:                           # +1 (nesting=0)
+        async with (a if cond else b): # IfExp at nesting=1: +2
+            pass
+`,
+			expected: 3,
+		},
+		{
+			name: "match subject with ternary",
+			source: `def f(a, b, cond):
+    match a if cond else b:  # +1 (match) +1 (IfExp at nesting=0)
+        case 1:
+            pass
+`,
+			expected: 2,
+		},
+		{
+			name: "match subject with boolean operators",
+			source: `def f(a, b, c):
+    match a and b or c:  # +1 (match) +1 (and) +1 (or)
+        case True:
+            pass
+`,
+			expected: 3,
+		},
+		{
+			name: "match open tuple subject with ternary",
+			source: `def f(a, x, y, cond):
+    match a, x if cond else y:  # +1 (match) +1 (IfExp at nesting=0)
+        case (1, 2):
+            pass
+`,
+			expected: 2,
+		},
+		{
+			name: "match subject nested inside if",
+			source: `def f(flag, a, b, cond):
+    if flag:                     # +1 (nesting=0)
+        match a if cond else b:  # +2 (match at nesting=1) +2 (IfExp at nesting=1)
+            case 1:
+                pass
+`,
+			expected: 5,
+		},
+		{
+			name: "match plain subject and or-pattern unchanged",
+			source: `def f(value):
+    match value:  # +1
+        case 1 | 2:
+            pass
+        case _:
+            pass
+`,
+			expected: 1,
+		},
+		{
+			name: "match case guard with boolean operators",
+			source: `def f(x, a, b, c):
+    match x:                  # +1
+        case y if a and b or c:  # +1 (and) +1 (or)
+            pass
+`,
+			expected: 3,
+		},
+		{
+			name: "match case guard with ternary",
+			source: `def f(x, a, b, cond):
+    match x:                         # +1 (nesting=0)
+        case y if (a if cond else b):  # IfExp at nesting=1 (inside match): +2
+            pass
+`,
+			expected: 3,
+		},
+		{
+			name: "match case guard nested inside if",
+			source: `def f(flag, x, a, b, cond):
+    if flag:                             # +1 (nesting=0)
+        match x:                         # +2 (nesting=1)
+            case y if (a if cond else b):  # IfExp at nesting=2: +3
+                pass
+`,
+			expected: 6,
+		},
+		{
+			name: "match case simple comparison guard unchanged",
+			source: `def f(x):
+    match x:            # +1
+        case y if y > 0:
+            pass
+`,
+			expected: 1,
+		},
+		{
+			name: "match case without guard unchanged",
+			source: `def f(x):
+    match x:      # +1 (nesting=0)
+        case 1:
+            if x: # +2 (nesting=1)
+                pass
+`,
+			expected: 3,
+		},
+		{
+			name: "except handler ternary exception type",
+			source: `def f(strict):
+    try:
+        work()
+    except (ValueError if strict else TypeError):  # +1 (except) +1 (IfExp at nesting=0)
+        pass
+`,
+			expected: 2,
+		},
+		{
+			name: "except handler boolean exception type",
+			source: `def f(custom_exc):
+    try:
+        work()
+    except (custom_exc or ValueError) as e:  # +1 (except) +1 (or)
+        pass
+`,
+			expected: 2,
+		},
+		{
+			name: "except handler ternary nested inside if",
+			source: `def f(flag, strict):
+    if flag:  # +1 (nesting=0)
+        try:
+            work()
+        except (ValueError if strict else TypeError):  # +2 (except at nesting=1) +2 (IfExp at nesting=1)
+            pass
+`,
+			expected: 5,
+		},
+		{
+			name: "except handler plain and bare unchanged",
+			source: `def f():
+    try:
+        work()
+    except ValueError:  # +1
+        pass
+    except:             # +1
+        pass
+`,
+			expected: 2,
+		},
+		{
+			name: "for target subscript with ternary",
+			source: `def f(d, a, b, cond, items):
+    for d[a if cond else b] in items:  # +1 (for) +1 (IfExp at nesting=0)
+        pass
+`,
+			expected: 2,
+		},
+		{
+			name: "async for target subscript with boolean",
+			source: `async def f(d, a, b, items):
+    async for d[a and b] in items:  # +1 (async for) +1 (and)
+        pass
+`,
+			expected: 2,
+		},
+		{
+			name: "for target nested inside if",
+			source: `def f(flag, d, a, b, cond, items):
+    if flag:                               # +1 (nesting=0)
+        for d[a if cond else b] in items:  # +2 (for at nesting=1) +2 (IfExp at nesting=1)
+            pass
+`,
+			expected: 5,
+		},
+		{
+			name: "for plain tuple target unchanged",
+			source: `def f(items):
+    for x, y in items:  # +1
+        pass
+`,
+			expected: 1,
+		},
+		{
+			name: "lambda default argument with ternary",
+			source: `def f(a, b, cond):
+    g = lambda x=(a if cond else b): x  # IfExp at nesting=0: +1
+    return g
+`,
+			expected: 1,
+		},
+		{
+			name: "lambda default argument with boolean",
+			source: `def f(a, b, c):
+    g = lambda x=(a and b or c): x  # +1 (and) +1 (or)
+    return g
+`,
+			expected: 2,
+		},
+		{
+			name: "lambda default argument vs body nesting",
+			source: `def f(a, b, c1, c2):
+    g = lambda x=(a if c1 else b): (x if c2 else 0)  # default IfExp at nesting=0: +1; body IfExp at nesting=1: +2
+    return g
+`,
+			expected: 3,
+		},
+		{
+			name: "lambda plain default argument unchanged",
+			source: `def f():
+    g = lambda x=1: x + 1
+    return g
+`,
+			expected: 0,
+		},
+	}
+
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			function := parseSource(t, tt.source).Body[0]
+			if result := CalculateCognitiveComplexity(function); result.Total != tt.expected {
+				t.Errorf("Expected cognitive complexity %d, got %d", tt.expected, result.Total)
+			}
+		})
+	}
+}
+
+func TestCalculateCognitiveComplexity_HeaderExpressionsEmptyAndNil(t *testing.T) {
+	funcNode := &parser.Node{
+		Type: parser.NodeFunctionDef,
+		Name: "empty_headers",
+		Body: []*parser.Node{
+			{Type: parser.NodeWith},
+			{Type: parser.NodeAsyncWith},
+			{
+				Type: parser.NodeMatch, // +1
+				Body: []*parser.Node{
+					{Type: parser.NodeMatchCase, Value: nil},
+					{Type: parser.NodeMatchCase, Value: "non-node-value"},
+				},
+			},
+			{
+				Type: parser.NodeTry,
+				Handlers: []*parser.Node{
+					{Type: parser.NodeExceptHandler, Value: nil},
+					{Type: parser.NodeExceptHandler, Value: "non-node-value"},
+				}, // +2
+			},
+			{Type: parser.NodeFor},    // +1
+			{Type: parser.NodeLambda}, // +0
+		},
+	}
+
+	result := CalculateCognitiveComplexity(funcNode)
+	if result.Total != 4 {
+		t.Errorf("Expected cognitive complexity 4 for empty/nil header fields, got %d", result.Total)
+	}
+}
+
+func TestCalculateCognitiveComplexity_HeaderExpressionsUpdateComplexityResult(t *testing.T) {
+	source := `def dispatch(a, b, c, cond):
+    with (a if cond else b):           # +1 (IfExp)
+        match (a and b or c):          # +2 (match at nesting=1) +2 (and, or)
+            case x if a and b or c:    # +2 (and, or)
+                return x
+`
+
+	res := calculateFunctionComplexityForSource(t, source, "dispatch")
+	if res.CognitiveComplexity != 7 {
+		t.Errorf("Expected CognitiveComplexity 7, got %d", res.CognitiveComplexity)
+	}
+}

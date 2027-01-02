@@ -106,7 +106,10 @@ func traverseForCognitive(node *parser.Node, nestingLevel int, result *Cognitive
 	case parser.NodeFor, parser.NodeAsyncFor:
 		// +1 base + nesting increment
 		result.Total += 1 + nestingLevel
-		// Traverse iterator at current nesting
+		// Traverse loop targets and iterator at current nesting
+		for _, target := range node.Targets {
+			traverseForCognitive(target, nestingLevel, result)
+		}
 		traverseForCognitive(node.Iter, nestingLevel, result)
 		// Traverse body at increased nesting
 		for _, bodyNode := range node.Body {
@@ -159,6 +162,10 @@ func traverseForCognitive(node *parser.Node, nestingLevel int, result *Cognitive
 	case parser.NodeExceptHandler:
 		// +1 base + nesting increment
 		result.Total += 1 + nestingLevel
+		// Traverse exception type expression at current nesting
+		if excType, ok := node.Value.(*parser.Node); ok {
+			traverseForCognitive(excType, nestingLevel, result)
+		}
 		for _, bodyNode := range node.Body {
 			traverseForCognitive(bodyNode, nestingLevel+1, result)
 		}
@@ -166,6 +173,9 @@ func traverseForCognitive(node *parser.Node, nestingLevel int, result *Cognitive
 
 	case parser.NodeWith, parser.NodeAsyncWith:
 		// with does not add complexity but increases nesting for its body
+		for _, child := range node.Children {
+			traverseForCognitive(child, nestingLevel, result)
+		}
 		for _, bodyNode := range node.Body {
 			traverseForCognitive(bodyNode, nestingLevel+1, result)
 		}
@@ -174,6 +184,8 @@ func traverseForCognitive(node *parser.Node, nestingLevel int, result *Cognitive
 	case parser.NodeMatch:
 		// match itself: +1 base + nesting increment
 		result.Total += 1 + nestingLevel
+		// Traverse subject expression at current nesting
+		traverseForCognitive(node.Test, nestingLevel, result)
 		// Each case is part of match body
 		for _, bodyNode := range node.Body {
 			traverseForCognitive(bodyNode, nestingLevel+1, result)
@@ -182,6 +194,10 @@ func traverseForCognitive(node *parser.Node, nestingLevel int, result *Cognitive
 
 	case parser.NodeMatchCase:
 		// match_case doesn't add complexity itself (covered by match)
+		// Traverse optional guard expression at the case's nesting level
+		if guard, ok := node.Value.(*parser.Node); ok {
+			traverseForCognitive(guard, nestingLevel, result)
+		}
 		// Traverse the case body
 		for _, bodyNode := range node.Body {
 			traverseForCognitive(bodyNode, nestingLevel, result)
@@ -216,6 +232,9 @@ func traverseForCognitive(node *parser.Node, nestingLevel int, result *Cognitive
 	case parser.NodeLambda:
 		// Lambda increases nesting but does NOT add base increment
 		// (lambda is not a control flow break, only a nesting structure)
+		for _, arg := range node.Args {
+			traverseForCognitive(arg, nestingLevel, result)
+		}
 		for _, bodyNode := range node.Body {
 			traverseForCognitive(bodyNode, nestingLevel+1, result)
 		}
