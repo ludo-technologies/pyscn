@@ -1090,3 +1090,222 @@ func TestHandleGetHealthScoreExplainsClassScopePenalty(t *testing.T) {
 	assert.Equal(t, 21, output.Summary.MaxClassComplexity)
 	assert.Equal(t, 1, output.Summary.HighComplexityClassScopeCount)
 }
+
+func TestHandleCheckCoupling_RespectsConfig(t *testing.T) {
+	t.Parallel()
+
+	const couplingSource = `import pkg as ns
+from external import Alpha, Beta, IgnoredDep
+
+
+class Coupled(IgnoredDep, Exception):
+    def __init__(self):
+        self.items: list = []
+        self.mapping: dict = {}
+
+    def run(self):
+        a = Alpha()
+        b = Beta()
+        c = ns.First()
+        d = ns.Second()
+        return a, b, c, d
+
+
+class Isolated:
+    def noop(self):
+        return 1
+`
+
+	const nestedSource = `from external import Gamma, Delta
+
+
+class NestedCoupled:
+    def run(self):
+        return Gamma(), Delta()
+`
+
+	writeProject := func(t *testing.T) string {
+		t.Helper()
+		dir := t.TempDir()
+		require.NoError(t, os.Mkdir(filepath.Join(dir, ".git"), 0o755))
+		require.NoError(t, os.WriteFile(filepath.Join(dir, "coupling.py"), []byte(couplingSource), 0o644))
+		nested := filepath.Join(dir, "nested")
+		require.NoError(t, os.Mkdir(nested, 0o755))
+		require.NoError(t, os.WriteFile(filepath.Join(nested, "deep.py"), []byte(nestedSource), 0o644))
+		return dir
+	}
+
+	callCoupling := func(t *testing.T, configPath, targetPath string, extraArgs map[string]interface{}) *mcplib.CallToolResult {
+		t.Helper()
+		deps := mcp.NewDependencies(nil, configPath)
+		h := mcp.NewHandlerSet(deps)
+		arguments := map[string]interface{}{
+			"path":        targetPath,
+			"output_mode": "full",
+		}
+		for k, v := range extraArgs {
+			arguments[k] = v
+		}
+		res, err := h.HandleCheckCoupling(context.Background(), mcplib.CallToolRequest{
+			Params: mcplib.CallToolParams{
+				Arguments: arguments,
+			},
+		})
+		require.NoError(t, err)
+		return res
+	}
+
+	decodeFull := func(t *testing.T, res *mcplib.CallToolResult) domain.CBOResponse {
+		t.Helper()
+		require.False(t, res.IsError, "unexpected tool error: %v", res.Content)
+		require.NotEmpty(t, res.Content)
+		var out domain.CBOResponse
+		require.NoError(t, json.Unmarshal([]byte(mcplib.GetTextFromContent(res.Content[0])), &out))
+		return out
+	}
+
+	findClass := func(classes []domain.ClassCoupling, name string) *domain.ClassCoupling {
+		for i := range classes {
+			if classes[i].Name == name {
+				return &classes[i]
+			}
+		}
+		return nil
+	}
+
+	t.Run("explicit_pyscn_toml_cbo_settings", func(t *testing.T) {
+		t.Parallel()
+		dir := writeProject(t)
+		cfgPath := filepath.Join(t.TempDir(), ".pyscn.toml")
+		cfgContent := `[cbo]
+ignore_names = ["IgnoredDep"]
+low_threshold = 1
+medium_threshold = 2
+include_builtins = true
+include_imports = true
+group_namespace_imports = false
+show_zeros = true
+min_cbo = 0
+max_cbo = 20
+`
+		require.NoError(t, os.WriteFile(cfgPath, []byte(cfgContent), 0o644))
+
+		out := decodeFull(t, callCoupling(t, cfgPath, filepath.Join(dir, "coupling.py"), nil))
+
+		coupled := findClass(out.Classes, "Coupled")
+		require.NotNil(t, coupled)
+		assert.NotContains(t, coupled.Metrics.DependentClasses, "IgnoredDep")
+		assert.Contains(t, coupled.Metrics.DependentClasses, "ns.First")
+		assert.Contains(t, coupled.Metrics.DependentClasses, "ns.Second")
+		assert.Contains(t, coupled.Metrics.DependentClasses, "Exception")
+		assert.Equal(t, 2, coupled.Metrics.TypeHintDependencies)
+		assert.Equal(t, 5, coupled.Metrics.CouplingCount)
+		assert.Equal(t, domain.RiskLevelHigh, coupled.RiskLevel)
+
+		isolated := findClass(out.Classes, "Isolated")
+		require.NotNil(t, isolated, "show_zeros=true should include CBO=0 classes")
+		assert.Equal(t, 0, isolated.Metrics.CouplingCount)
+
+		cfgMap, ok := out.Config.(map[string]interface{})
+		require.True(t, ok)
+		assert.Equal(t, float64(1), cfgMap["low_threshold"])
+		assert.Equal(t, float64(2), cfgMap["medium_threshold"])
+		assert.Equal(t, float64(20), cfgMap["max_cbo"])
+		assert.Equal(t, true, cfgMap["show_zeros"])
+		assert.Equal(t, true, cfgMap["include_builtins"])
+		assert.Equal(t, false, cfgMap["group_namespace_imports"])
+
+		summaryRes := callCoupling(t, cfgPath, filepath.Join(dir, "coupling.py"), map[string]interface{}{
+			"output_mode": "summary",
+			"min_cbo":     float64(4),
+		})
+		require.False(t, summaryRes.IsError)
+		var summaryOut struct {
+			Issues  []string `json:"issues"`
+			Summary struct {
+				HighCouplingClasses int `json:"high_coupling_classes"`
+				TotalClasses        int `json:"total_classes"`
+				MaxCBO              int `json:"max_cbo"`
+			} `json:"summary"`
+		}
+		require.NoError(t, json.Unmarshal([]byte(mcplib.GetTextFromContent(summaryRes.Content[0])), &summaryOut))
+		assert.Equal(t, 2, summaryOut.Summary.TotalClasses)
+		assert.Equal(t, 5, summaryOut.Summary.MaxCBO)
+		assert.Equal(t, 1, summaryOut.Summary.HighCouplingClasses)
+		require.Len(t, summaryOut.Issues, 1)
+		assert.Contains(t, summaryOut.Issues[0], "Coupled has high coupling (CBO=5)")
+	})
+
+	t.Run("include_imports_false_and_min_max_cbo_filters", func(t *testing.T) {
+		t.Parallel()
+		dir := writeProject(t)
+
+		noImportsCfg := filepath.Join(t.TempDir(), ".pyscn.toml")
+		require.NoError(t, os.WriteFile(noImportsCfg, []byte("[cbo]\ninclude_imports = false\nshow_zeros = true\n"), 0o644))
+		noImportsOut := decodeFull(t, callCoupling(t, noImportsCfg, filepath.Join(dir, "coupling.py"), nil))
+		coupledNoImports := findClass(noImportsOut.Classes, "Coupled")
+		require.NotNil(t, coupledNoImports)
+		assert.Equal(t, 0, coupledNoImports.Metrics.ImportDependencies)
+		cfgMap, ok := noImportsOut.Config.(map[string]interface{})
+		require.True(t, ok)
+		assert.Equal(t, false, cfgMap["include_imports"])
+
+		rangeCfg := filepath.Join(t.TempDir(), ".pyscn.toml")
+		require.NoError(t, os.WriteFile(rangeCfg, []byte("[cbo]\nmin_cbo = 3\nmax_cbo = 3\n"), 0o644))
+		rangeOut := decodeFull(t, callCoupling(t, rangeCfg, filepath.Join(dir, "coupling.py"), nil))
+		assert.Empty(t, rangeOut.Classes, "Coupled (CBO=4) should be filtered out by max_cbo=3")
+		assert.Equal(t, 2, rangeOut.Summary.TotalClasses)
+	})
+
+	t.Run("pyproject_toml_auto_discovery_and_analysis_recursive", func(t *testing.T) {
+		t.Parallel()
+		dir := writeProject(t)
+		pyproject := `[project]
+name = "sample"
+
+[tool.pyscn.analysis]
+recursive = false
+
+[tool.pyscn.cbo]
+ignore_names = ["IgnoredDep"]
+low_threshold = 1
+medium_threshold = 2
+show_zeros = true
+`
+		require.NoError(t, os.WriteFile(filepath.Join(dir, "pyproject.toml"), []byte(pyproject), 0o644))
+
+		out := decodeFull(t, callCoupling(t, "", dir, nil))
+
+		assert.Nil(t, findClass(out.Classes, "NestedCoupled"), "recursive=false in pyproject.toml should skip nested/deep.py")
+		coupled := findClass(out.Classes, "Coupled")
+		require.NotNil(t, coupled)
+		assert.Equal(t, 3, coupled.Metrics.CouplingCount)
+		assert.Equal(t, domain.RiskLevelHigh, coupled.RiskLevel)
+		assert.NotNil(t, findClass(out.Classes, "Isolated"))
+	})
+
+	t.Run("default_without_config_preserves_existing_behavior", func(t *testing.T) {
+		t.Parallel()
+		dir := writeProject(t)
+
+		out := decodeFull(t, callCoupling(t, "", dir, nil))
+
+		assert.NotNil(t, findClass(out.Classes, "NestedCoupled"), "default recursive=true should include nested/deep.py")
+		coupled := findClass(out.Classes, "Coupled")
+		require.NotNil(t, coupled)
+		assert.Equal(t, 4, coupled.Metrics.CouplingCount)
+		assert.Equal(t, domain.RiskLevelMedium, coupled.RiskLevel)
+		assert.Nil(t, findClass(out.Classes, "Isolated"), "default show_zeros=false should hide CBO=0 classes")
+	})
+
+	t.Run("invalid_explicit_config_returns_error", func(t *testing.T) {
+		t.Parallel()
+		dir := writeProject(t)
+		missingCfg := filepath.Join(t.TempDir(), "missing.pyscn.toml")
+
+		res := callCoupling(t, missingCfg, filepath.Join(dir, "coupling.py"), nil)
+		assert.True(t, res.IsError)
+		require.NotEmpty(t, res.Content)
+		assert.Contains(t, mcplib.GetTextFromContent(res.Content[0]), "coupling analysis failed")
+	})
+}

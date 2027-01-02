@@ -454,34 +454,27 @@ func (h *HandlerSet) HandleCheckCoupling(ctx context.Context, request mcp.CallTo
 		return mcp.NewToolResultError(fmt.Sprintf("path does not exist: %s", path)), nil
 	}
 
-	cfg := h.deps.Config()
-	req := domain.DefaultCBORequest() // Already sets LowThreshold and MediumThreshold from domain defaults
-	req.Paths = []string{path}
-	req.OutputFormat = domain.OutputFormatJSON
-	req.OutputWriter = io.Discard
-	req.ConfigPath = h.deps.ConfigPath()
-	req.SortBy = domain.SortByCoupling
-
-	if cfg != nil {
-		req.Recursive = domain.BoolPtr(cfg.Analysis.Recursive)
-		if len(cfg.Analysis.IncludePatterns) > 0 {
-			req.IncludePatterns = cfg.Analysis.IncludePatterns
-		}
-		if len(cfg.Analysis.ExcludePatterns) > 0 {
-			req.ExcludePatterns = cfg.Analysis.ExcludePatterns
-		}
+	// Sparse request: zero/nil values are filled from the config file (or
+	// defaults) during MergeConfig inside the use case.
+	req := &domain.CBORequest{
+		Paths:        []string{path},
+		OutputFormat: domain.OutputFormatJSON,
+		OutputWriter: io.Discard,
+		ConfigPath:   h.deps.ConfigPath(),
+		SortBy:       domain.SortByCoupling,
 	}
 
 	// Build use case with all required dependencies
 	cboService := service.NewCBOService()
 	fileReader := service.NewFileReader()
 	formatter := service.NewCBOFormatter()
+	cboConfigLoader := service.NewCBOConfigurationLoader()
 
 	useCase := app.NewCBOUseCase(
 		cboService,
 		fileReader,
 		formatter,
-		nil, // CBO config loader is optional
+		cboConfigLoader,
 	)
 
 	// Execute analysis
@@ -1511,10 +1504,12 @@ func buildAnalyzeUseCase(fileReader domain.FileReader) (*app.AnalyzeUseCase, err
 	// Build community analysis use case
 	communityService := service.NewCommunityAnalysisService()
 	communityFormatter := service.NewCommunityFormatter()
+	communityConfigLoader := service.NewCommunityConfigurationLoader()
 	communityUC, err := app.NewCommunityUseCaseBuilder().
 		WithGraphService(communityService).
 		WithFileReader(fileReader).
 		WithFormatter(communityFormatter).
+		WithConfigLoader(communityConfigLoader).
 		Build()
 	if err != nil {
 		return nil, err

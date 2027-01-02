@@ -159,10 +159,8 @@ home-directory-specific configuration locations are not searched.
 3. **Per-tool loading** - Configuration is not consumed uniformly by every
    tool. `analyze_code` resolves project analysis settings from the target path
    upward when no explicit path is set. `check_complexity`, `detect_clones`,
-   `check_cohesion`, and `find_dead_code` pass the configured path to their
-   use-case loaders and may reload it for each request. `check_coupling` uses
-   selected values from the startup snapshot together with domain defaults; it
-   does not construct a CBO configuration loader.
+   `check_coupling`, `check_cohesion`, and `find_dead_code` pass the configured
+   path to their use-case loaders and may reload it for each request.
 4. **Built-in defaults** - Used when no supported configuration is found.
 
 **Best Practice**: Set `PYSCN_CONFIG` when the MCP server may start outside the
