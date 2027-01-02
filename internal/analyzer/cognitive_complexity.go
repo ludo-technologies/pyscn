@@ -142,9 +142,13 @@ func traverseForCognitive(node *parser.Node, nestingLevel int, result *Cognitive
 		for _, handler := range node.Handlers {
 			traverseForCognitive(handler, nestingLevel, result)
 		}
-		// else clause of try
-		for _, elseNode := range node.Orelse {
-			traverseForCognitive(elseNode, nestingLevel, result)
+		// try-else: +1 base. The parser stores the else body directly in Orelse,
+		// without the NodeElseClause wrapper that if/for/while keep.
+		if len(node.Orelse) > 0 {
+			result.Total += 1
+			for _, elseNode := range node.Orelse {
+				traverseForCognitive(elseNode, nestingLevel+1, result)
+			}
 		}
 		// finally block
 		for _, finalNode := range node.Finalbody {
