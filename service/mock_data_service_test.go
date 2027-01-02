@@ -183,3 +183,77 @@ func TestMockDataServiceAnalyzeSnapshotHonorsFileSelection(t *testing.T) {
 		t.Fatalf("expected only the selected implementation file, got summary=%+v files=%+v", response.Summary, response.Files)
 	}
 }
+
+// writeProjectUnderTestDirectory writes source to app.py and tests/helper.py
+// of a project checked out under a directory named "test".
+func writeProjectUnderTestDirectory(t *testing.T, source string) (appPath, testPath string) {
+	t.Helper()
+	projectRoot := filepath.Join(t.TempDir(), "test", "myproject")
+	appPath = filepath.Join(projectRoot, "app.py")
+	testPath = filepath.Join(projectRoot, "tests", "helper.py")
+	if err := os.MkdirAll(filepath.Dir(testPath), 0o755); err != nil {
+		t.Fatalf("create tests directory: %v", err)
+	}
+	for path, content := range map[string]string{
+		filepath.Join(projectRoot, "pyproject.toml"): "",
+		appPath:  source,
+		testPath: source,
+	} {
+		if err := os.WriteFile(path, []byte(content), 0o644); err != nil {
+			t.Fatalf("write %s: %v", path, err)
+		}
+	}
+	return appPath, testPath
+}
+
+func TestMockDataServiceIgnoresTestDirectoriesAboveProjectRoot(t *testing.T) {
+	ctx := context.Background()
+	appPath, testPath := writeProjectUnderTestDirectory(t, "email = \"test@example.com\"\n")
+	req := *domain.DefaultMockDataRequest()
+	req.Paths = []string{appPath, testPath}
+	service := NewMockDataService()
+
+	tests := []struct {
+		name    string
+		analyze func() ([]domain.FileMockData, error)
+	}{
+		{"Analyze", func() ([]domain.FileMockData, error) {
+			response, err := service.Analyze(ctx, req)
+			if err != nil {
+				return nil, err
+			}
+			return response.Files, nil
+		}},
+		{"AnalyzeSnapshot", func() ([]domain.FileMockData, error) {
+			response, err := service.AnalyzeSnapshot(ctx, BuildProjectSnapshot(ctx, req.Paths), req)
+			if err != nil {
+				return nil, err
+			}
+			return response.Files, nil
+		}},
+		{"AnalyzeFile", func() ([]domain.FileMockData, error) {
+			var files []domain.FileMockData
+			for _, path := range req.Paths {
+				file, err := service.AnalyzeFile(ctx, path, req)
+				if err != nil {
+					return nil, err
+				}
+				if file.HasFindings() {
+					files = append(files, *file)
+				}
+			}
+			return files, nil
+		}},
+	}
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			files, err := tt.analyze()
+			if err != nil {
+				t.Fatalf("analyze project: %v", err)
+			}
+			if len(files) != 1 || files[0].FilePath != appPath {
+				t.Fatalf("expected findings only in app.py, got %+v", files)
+			}
+		})
+	}
+}

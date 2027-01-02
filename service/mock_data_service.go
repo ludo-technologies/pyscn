@@ -11,6 +11,7 @@ import (
 	"time"
 
 	"github.com/ludo-technologies/pyscn/domain"
+	"github.com/ludo-technologies/pyscn/internal/analyzer"
 	"github.com/ludo-technologies/pyscn/internal/mockdetector"
 	"github.com/ludo-technologies/pyscn/internal/version"
 )
@@ -48,6 +49,7 @@ func (s *MockDataServiceImpl) Analyze(ctx context.Context, req domain.MockDataRe
 	if err != nil {
 		return nil, fmt.Errorf("compile mock-data ignore patterns: %w", err)
 	}
+	projectRoot := FindProjectRoot(req.Paths)
 
 	for _, filePath := range req.Paths {
 		// Check context cancellation
@@ -62,7 +64,11 @@ func (s *MockDataServiceImpl) Analyze(ctx context.Context, req domain.MockDataRe
 
 		// Check if this is a test file and should be ignored
 		if domain.BoolValue(req.IgnoreTests, domain.DefaultMockDataIgnoreTests) {
-			if s.isTestFile(filePath) {
+			isTest, err := s.isTestFile(projectRoot, filePath)
+			if err != nil {
+				return nil, fmt.Errorf("select mock-data files: %w", err)
+			}
+			if isTest {
 				continue
 			}
 		}
@@ -134,9 +140,17 @@ func (s *MockDataServiceImpl) AnalyzeSnapshot(ctx context.Context, snapshot *Pro
 		return nil, fmt.Errorf("select mock-data files: %w", err)
 	}
 	for _, file := range selectedFiles {
-		if matchesMockDataIgnorePattern(file.Path, ignorePatterns) ||
-			(domain.BoolValue(req.IgnoreTests, domain.DefaultMockDataIgnoreTests) && s.isTestFile(file.Path)) {
+		if matchesMockDataIgnorePattern(file.Path, ignorePatterns) {
 			continue
+		}
+		if domain.BoolValue(req.IgnoreTests, domain.DefaultMockDataIgnoreTests) {
+			isTest, err := s.isTestFile(snapshot.projectRoot, file.identityPath)
+			if err != nil {
+				return nil, fmt.Errorf("select mock-data files: %w", err)
+			}
+			if isTest {
+				continue
+			}
 		}
 		if diagnostic, invalid := projectFileDiagnostic(file); invalid {
 			diagnostics = append(diagnostics, diagnostic)
@@ -172,9 +186,17 @@ func (s *MockDataServiceImpl) AnalyzeFile(ctx context.Context, filePath string, 
 	if err != nil {
 		return nil, fmt.Errorf("compile mock-data ignore patterns: %w", err)
 	}
-	if matchesMockDataIgnorePattern(filePath, ignorePatterns) ||
-		(domain.BoolValue(req.IgnoreTests, domain.DefaultMockDataIgnoreTests) && s.isTestFile(filePath)) {
+	if matchesMockDataIgnorePattern(filePath, ignorePatterns) {
 		return &domain.FileMockData{FilePath: filePath}, nil
+	}
+	if domain.BoolValue(req.IgnoreTests, domain.DefaultMockDataIgnoreTests) {
+		isTest, err := s.isTestFile(FindProjectRoot([]string{filePath}), filePath)
+		if err != nil {
+			return nil, fmt.Errorf("select mock-data files: %w", err)
+		}
+		if isTest {
+			return &domain.FileMockData{FilePath: filePath}, nil
+		}
 	}
 
 	fileResult, _, diagnostics := s.analyzeFile(ctx, filePath, req, s.detectorForRequest(req))
@@ -261,14 +283,19 @@ func (s *MockDataServiceImpl) readFile(filePath string) ([]byte, error) {
 	return content, nil
 }
 
-// isTestFile checks if a file path matches test file patterns
-func (s *MockDataServiceImpl) isTestFile(filePath string) bool {
-	base := filepath.Base(filePath)
-	dir := filepath.Dir(filePath)
+// isTestFile checks if a file path matches test file patterns.
+// Directories above projectRoot do not count.
+func (s *MockDataServiceImpl) isTestFile(projectRoot, filePath string) (bool, error) {
+	relPath, err := analyzer.ProjectRelativePath(projectRoot, filePath)
+	if err != nil {
+		return false, err
+	}
+	base := filepath.Base(relPath)
+	dir := filepath.Dir(relPath)
 
 	// Check filename patterns
 	if strings.HasPrefix(base, "test_") || strings.HasSuffix(base, "_test.py") {
-		return true
+		return true, nil
 	}
 
 	// Check if in test directory
@@ -277,17 +304,17 @@ func (s *MockDataServiceImpl) isTestFile(filePath string) bool {
 	for _, part := range parts {
 		for _, testDir := range testDirs {
 			if part == testDir {
-				return true
+				return true, nil
 			}
 		}
 	}
 
 	// Check for conftest.py
 	if base == "conftest.py" {
-		return true
+		return true, nil
 	}
 
-	return false
+	return false, nil
 }
 
 // filterByType filters findings to only include specified types
