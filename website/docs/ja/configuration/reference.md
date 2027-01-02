@@ -51,7 +51,7 @@
 | `detect_after_continue`          | bool   | `true`       | `continue` の後の文を検出します。 |
 | `detect_after_raise`             | bool   | `true`       | `raise` の後の文を検出します。 |
 | `detect_unreachable_branches`    | bool   | `true`       | 到達不能なブランチを検出します。 |
-| `ignore_patterns`                | string[] | `[]`       | 無視する行の正規表現パターン。 |
+| `ignore_patterns`                | string[] | `[]`       | 検出結果の先頭のソース行に対してマッチする正規表現パターン。マッチした場合は抑制される。 |
 
 ---
 

@@ -5,7 +5,9 @@ import (
 	"fmt"
 	"os"
 	"path/filepath"
+	"regexp"
 	"sort"
+	"strings"
 	"time"
 
 	"github.com/ludo-technologies/pyscn/domain"
@@ -46,6 +48,11 @@ func (p *deadCodePopulation) addFile(file deadCodePopulation) {
 
 // Analyze performs dead code analysis on multiple files
 func (s *DeadCodeServiceImpl) Analyze(ctx context.Context, req domain.DeadCodeRequest) (*domain.DeadCodeResponse, error) {
+	ignorePatterns, err := compileDeadCodeIgnorePatterns(req.IgnorePatterns)
+	if err != nil {
+		return nil, err
+	}
+
 	var allFiles []domain.FileDeadCode
 	var warnings []string
 	var issues []analysisIssue
@@ -63,7 +70,7 @@ func (s *DeadCodeServiceImpl) Analyze(ctx context.Context, req domain.DeadCodeRe
 		// Progress reporting removed - file parsing is fast
 
 		// Analyze single file
-		fileResult, filePopulation, moduleRollup, fileWarnings, fileIssues := s.analyzeFile(ctx, filePath, req)
+		fileResult, filePopulation, moduleRollup, fileWarnings, fileIssues := s.analyzeFile(ctx, filePath, req, ignorePatterns)
 
 		if len(fileIssues) > 0 {
 			issues = append(issues, fileIssues...)
@@ -106,6 +113,10 @@ func (s *DeadCodeServiceImpl) AnalyzeSnapshot(ctx context.Context, snapshot *Pro
 	if snapshot == nil {
 		return nil, fmt.Errorf("project snapshot cannot be nil")
 	}
+	ignorePatterns, err := compileDeadCodeIgnorePatterns(req.IgnorePatterns)
+	if err != nil {
+		return nil, err
+	}
 
 	var allFiles []domain.FileDeadCode
 	var warnings []string
@@ -119,7 +130,7 @@ func (s *DeadCodeServiceImpl) AnalyzeSnapshot(ctx context.Context, snapshot *Pro
 			return nil, fmt.Errorf("dead code analysis cancelled: %w", ctx.Err())
 		default:
 		}
-		fileResult, filePopulation, moduleRollup, fileWarnings, fileIssues := s.analyzeProjectFile(file, req)
+		fileResult, filePopulation, moduleRollup, fileWarnings, fileIssues := s.analyzeProjectFile(file, req, ignorePatterns)
 
 		if len(fileIssues) > 0 {
 			issues = append(issues, fileIssues...)
@@ -154,7 +165,12 @@ func (s *DeadCodeServiceImpl) AnalyzeSnapshot(ctx context.Context, snapshot *Pro
 
 // AnalyzeFile analyzes a single Python file for dead code
 func (s *DeadCodeServiceImpl) AnalyzeFile(ctx context.Context, filePath string, req domain.DeadCodeRequest) (*domain.FileDeadCode, error) {
-	fileResult, _, _, _, fileIssues := s.analyzeFile(ctx, filePath, req)
+	ignorePatterns, err := compileDeadCodeIgnorePatterns(req.IgnorePatterns)
+	if err != nil {
+		return nil, err
+	}
+
+	fileResult, _, _, _, fileIssues := s.analyzeFile(ctx, filePath, req, ignorePatterns)
 
 	if len(fileIssues) > 0 {
 		return nil, domain.NewAnalysisError(fmt.Sprintf("failed to analyze file %s", filePath), fmt.Errorf("%v", analysisIssueMessages(fileIssues)))
@@ -180,7 +196,7 @@ func (s *DeadCodeServiceImpl) AnalyzeFunction(ctx context.Context, functionCFG i
 }
 
 // analyzeFile performs dead code analysis on a single file
-func (s *DeadCodeServiceImpl) analyzeFile(ctx context.Context, filePath string, req domain.DeadCodeRequest) (*domain.FileDeadCode, deadCodePopulation, domain.ModuleDeadCodeMetrics, []string, []analysisIssue) {
+func (s *DeadCodeServiceImpl) analyzeFile(ctx context.Context, filePath string, req domain.DeadCodeRequest, ignorePatterns []*regexp.Regexp) (*domain.FileDeadCode, deadCodePopulation, domain.ModuleDeadCodeMetrics, []string, []analysisIssue) {
 	var warnings []string
 	var issues []analysisIssue
 
@@ -218,13 +234,13 @@ func (s *DeadCodeServiceImpl) analyzeFile(ctx context.Context, filePath string, 
 		}, deadCodePopulation{}, domain.ModuleDeadCodeMetrics{}, warnings, issues
 	}
 
-	fileResult, population, moduleRollup, fileWarnings := s.analyzeCFGs(filePath, cfgs, req)
+	fileResult, population, moduleRollup, fileWarnings := s.analyzeCFGs(filePath, content, cfgs, req, ignorePatterns)
 	warnings = append(warnings, fileWarnings...)
 
 	return fileResult, population, moduleRollup, warnings, issues
 }
 
-func (s *DeadCodeServiceImpl) analyzeProjectFile(file *ProjectFile, req domain.DeadCodeRequest) (*domain.FileDeadCode, deadCodePopulation, domain.ModuleDeadCodeMetrics, []string, []analysisIssue) {
+func (s *DeadCodeServiceImpl) analyzeProjectFile(file *ProjectFile, req domain.DeadCodeRequest, ignorePatterns []*regexp.Regexp) (*domain.FileDeadCode, deadCodePopulation, domain.ModuleDeadCodeMetrics, []string, []analysisIssue) {
 	var warnings []string
 	var issues []analysisIssue
 
@@ -260,12 +276,12 @@ func (s *DeadCodeServiceImpl) analyzeProjectFile(file *ProjectFile, req domain.D
 		}, deadCodePopulation{}, domain.ModuleDeadCodeMetrics{}, warnings, issues
 	}
 
-	fileResult, population, moduleRollup, fileWarnings := s.analyzeCFGs(file.Path, cfgs, req)
+	fileResult, population, moduleRollup, fileWarnings := s.analyzeCFGs(file.Path, file.source, cfgs, req, ignorePatterns)
 	warnings = append(warnings, fileWarnings...)
 	return fileResult, population, moduleRollup, warnings, issues
 }
 
-func (s *DeadCodeServiceImpl) analyzeCFGs(filePath string, cfgs analyzer.ControlFlowGraphs, req domain.DeadCodeRequest) (*domain.FileDeadCode, deadCodePopulation, domain.ModuleDeadCodeMetrics, []string) {
+func (s *DeadCodeServiceImpl) analyzeCFGs(filePath string, source []byte, cfgs analyzer.ControlFlowGraphs, req domain.DeadCodeRequest, ignorePatterns []*regexp.Regexp) (*domain.FileDeadCode, deadCodePopulation, domain.ModuleDeadCodeMetrics, []string) {
 	var warnings []string
 	functions := make([]domain.FunctionDeadCode, 0)
 	classScopes := make([]domain.FunctionDeadCode, 0)
@@ -275,6 +291,11 @@ func (s *DeadCodeServiceImpl) analyzeCFGs(filePath string, cfgs analyzer.Control
 	unfilteredFindings := 0
 	affectedFunctions := 0
 	affectedClassScopes := 0
+
+	var sourceLines []string
+	if len(ignorePatterns) > 0 {
+		sourceLines = strings.Split(string(source), "\n")
+	}
 
 	population := deadCodePopulation{}
 	functionCount := 0
@@ -295,6 +316,7 @@ func (s *DeadCodeServiceImpl) analyzeCFGs(filePath string, cfgs analyzer.Control
 			warnings = append(warnings, fmt.Sprintf("[%s:%s] Failed to analyze dead code for scope", filePath, scopeName))
 			continue
 		}
+		deadCodeResults.Findings = dropIgnoredDeadCodeFindings(deadCodeResults.Findings, sourceLines, ignorePatterns)
 
 		scopeResult := s.convertToFunctionDeadCode(deadCodeResults, req)
 		scopeResult.Name = scopeName
@@ -421,6 +443,47 @@ func shouldIncludeDeadCodeFinding(reason analyzer.DeadCodeReason, req domain.Dea
 	default:
 		return true
 	}
+}
+
+func compileDeadCodeIgnorePatterns(patterns []string) ([]*regexp.Regexp, error) {
+	compiled := make([]*regexp.Regexp, 0, len(patterns))
+	for _, pattern := range patterns {
+		re, err := regexp.Compile(pattern)
+		if err != nil {
+			return nil, fmt.Errorf("invalid dead code ignore pattern %q: %w", pattern, err)
+		}
+		compiled = append(compiled, re)
+	}
+	return compiled, nil
+}
+
+// dropIgnoredDeadCodeFindings removes the findings whose first source line, the
+// one reports point at, matches an ignore pattern.
+func dropIgnoredDeadCodeFindings(findings []*analyzer.DeadCodeFinding, sourceLines []string, ignorePatterns []*regexp.Regexp) []*analyzer.DeadCodeFinding {
+	if len(ignorePatterns) == 0 {
+		return findings
+	}
+
+	kept := make([]*analyzer.DeadCodeFinding, 0, len(findings))
+	for _, finding := range findings {
+		if !matchesDeadCodeIgnorePattern(finding.StartLine, sourceLines, ignorePatterns) {
+			kept = append(kept, finding)
+		}
+	}
+	return kept
+}
+
+func matchesDeadCodeIgnorePattern(lineNumber int, sourceLines []string, patterns []*regexp.Regexp) bool {
+	if lineNumber < 1 || lineNumber > len(sourceLines) {
+		return false
+	}
+	line := strings.TrimSuffix(sourceLines[lineNumber-1], "\r")
+	for _, pattern := range patterns {
+		if pattern.MatchString(line) {
+			return true
+		}
+	}
+	return false
 }
 
 // convertSeverity converts analyzer severity to domain severity

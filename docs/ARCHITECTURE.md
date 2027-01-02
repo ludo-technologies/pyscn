@@ -1019,7 +1019,7 @@ enabled = true
 min_severity = "warning"
 show_context = true
 context_lines = 3
-ignore_patterns = ["__all__", "_*"]
+ignore_patterns = ['^\s*log\.debug\(']
 
 [clones]
 min_lines = 10

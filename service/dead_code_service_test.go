@@ -3,7 +3,10 @@ package service
 import (
 	"context"
 	"encoding/json"
+	"fmt"
 	"os"
+	"path/filepath"
+	"strings"
 	"testing"
 	"time"
 
@@ -710,6 +713,92 @@ func TestDeadCodeService_DetectionFlagsFilterFindings(t *testing.T) {
 			}
 		}
 	}
+}
+
+func TestDeadCodeService_IgnorePatterns(t *testing.T) {
+	// Dead code starts on lines 3, 8 and 13; the last one is in a class scope.
+	source := `def after_return():
+    return 1
+    log.debug("never")
+
+def after_raise():
+    raise ValueError
+    # cleanup
+    cleanup()
+    log.debug("never")
+
+class Loop:
+    for _ in range(3):
+        continue; legacy = True
+`
+	tests := []struct {
+		name     string
+		patterns []string
+		want     []int
+	}{
+		{name: "nil keeps every finding", patterns: nil, want: []int{3, 8, 13}},
+		{name: "empty keeps every finding", patterns: []string{}, want: []int{3, 8, 13}},
+		{name: "first line of the finding", patterns: []string{`^\s*log\.debug\(`}, want: []int{8, 13}},
+		{name: "class scope", patterns: []string{`legacy = True$`}, want: []int{3, 8}},
+		{name: "any pattern", patterns: []string{`nothing`, `cleanup\(\)`, `legacy`}, want: []int{3}},
+	}
+
+	for _, newline := range []string{"\n", "\r\n"} {
+		path := filepath.Join(t.TempDir(), "module.py")
+		require.NoError(t, os.WriteFile(path, []byte(strings.ReplaceAll(source, "\n", newline)), 0o644))
+
+		for _, tt := range tests {
+			t.Run(fmt.Sprintf("%s %q", tt.name, newline), func(t *testing.T) {
+				ctx := context.Background()
+				service := NewDeadCodeService()
+				req := newDefaultDeadCodeRequest(path)
+				req.IgnorePatterns = tt.patterns
+
+				response, err := service.Analyze(ctx, req)
+				require.NoError(t, err)
+				assert.ElementsMatch(t, tt.want, deadCodeStartLines(response.Files...))
+				assert.Equal(t, len(tt.want), response.Summary.TotalFindings)
+
+				snapshot := BuildProjectSnapshot(ctx, []string{path})
+				response, err = service.AnalyzeSnapshot(ctx, snapshot, req)
+				require.NoError(t, err)
+				assert.ElementsMatch(t, tt.want, deadCodeStartLines(response.Files...))
+				assert.Equal(t, len(tt.want), response.Summary.TotalFindings)
+
+				file, err := service.AnalyzeFile(ctx, path, req)
+				require.NoError(t, err)
+				assert.ElementsMatch(t, tt.want, deadCodeStartLines(*file))
+			})
+		}
+	}
+}
+
+func deadCodeStartLines(files ...domain.FileDeadCode) []int {
+	var lines []int
+	for _, file := range files {
+		for _, scope := range file.ExecutionScopes() {
+			for _, finding := range scope.Findings {
+				lines = append(lines, finding.Location.StartLine)
+			}
+		}
+	}
+	return lines
+}
+
+func TestDeadCodeService_RejectsInvalidIgnorePattern(t *testing.T) {
+	ctx := context.Background()
+	service := NewDeadCodeService()
+	req := newDefaultDeadCodeRequest()
+	req.IgnorePatterns = []string{"["}
+
+	_, err := service.Analyze(ctx, req)
+	assert.ErrorContains(t, err, "invalid dead code ignore pattern")
+
+	_, err = service.AnalyzeSnapshot(ctx, BuildProjectSnapshot(ctx, req.Paths), req)
+	assert.ErrorContains(t, err, "invalid dead code ignore pattern")
+
+	_, err = service.AnalyzeFile(ctx, req.Paths[0], req)
+	assert.ErrorContains(t, err, "invalid dead code ignore pattern")
 }
 
 func TestDeadCodeService_ResponseMetadata(t *testing.T) {

@@ -51,7 +51,7 @@ Dead code detection.
 | `detect_after_continue`          | bool   | `true`       | Flag statements after `continue`. |
 | `detect_after_raise`             | bool   | `true`       | Flag statements after `raise`. |
 | `detect_unreachable_branches`    | bool   | `true`       | Flag branches that can never be taken. |
-| `ignore_patterns`                | string[] | `[]`       | Regex patterns for lines to ignore. |
+| `ignore_patterns`                | string[] | `[]`       | Regex patterns matched against the first source line of a finding; matches are suppressed. |
 
 ---
 
