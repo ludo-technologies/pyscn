@@ -352,6 +352,65 @@ class Outer:
 	}
 }
 
+func TestHiddenDependencyDetector_AnnotatedSingleton(t *testing.T) {
+	tests := []struct {
+		name     string
+		code     string
+		expected bool
+	}{
+		{
+			name: "annotated _instance with default value",
+			code: `
+class Singleton:
+    _instance: Optional["Singleton"] = None
+`,
+			expected: true,
+		},
+		{
+			name: "annotated __instance with default value",
+			code: `
+class PrivateSingleton:
+    __instance: Optional["PrivateSingleton"] = None
+`,
+			expected: true,
+		},
+		{
+			name: "bare annotated _instance without default value",
+			code: `
+class LazySingleton:
+    _instance: Optional["LazySingleton"]
+`,
+			expected: true,
+		},
+		{
+			name: "annotated unrelated class attribute is not a singleton",
+			code: `
+class Regular:
+    _default: Optional[str] = None
+`,
+			expected: false,
+		},
+	}
+
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			p := parser.New()
+			result, err := p.Parse(context.Background(), []byte(tt.code))
+			if err != nil {
+				t.Fatalf("Parse error: %v", err)
+			}
+
+			detector := NewHiddenDependencyDetector()
+			findings := filterBySubtype(detector.Analyze(result.AST, "test.py"), string(domain.HiddenDepSingleton))
+
+			got := len(findings) > 0
+			if got != tt.expected {
+				t.Errorf("singleton detected = %v, want %v", got, tt.expected)
+			}
+		})
+	}
+}
+
 func TestHiddenDependencyDetector_ModuleVariableAccess(t *testing.T) {
 	code := `
 _settings = {}
@@ -418,6 +477,91 @@ class Service:
 
 	if len(findings) != 0 {
 		t.Fatalf("expected no hidden dependency findings for method-local import, got %d", len(findings))
+	}
+}
+
+func TestHiddenDependencyDetector_AnnotatedLocalShadowsModuleVariable(t *testing.T) {
+	tests := []struct {
+		name         string
+		code         string
+		wantFindings int
+	}{
+		{
+			name: "annotated local variable with value shadows module variable",
+			code: `
+config = {}
+
+class Service:
+    def load(self):
+        config: dict = {}
+        return config
+`,
+			wantFindings: 0,
+		},
+		{
+			name: "bare annotated local variable shadows module variable",
+			code: `
+config = {}
+
+class Service:
+    def load(self):
+        config: dict
+        return config
+`,
+			wantFindings: 0,
+		},
+		{
+			name: "annotated self attribute does not shadow module variable read",
+			code: `
+config = {}
+
+class Service:
+    def load(self):
+        self.config: dict = config
+        return self.config
+`,
+			wantFindings: 1,
+		},
+		{
+			name: "annotated local referencing module variable on RHS still reports access",
+			code: `
+config = {}
+
+class Service:
+    def load(self):
+        local_copy: dict = config
+        return local_copy
+`,
+			wantFindings: 1,
+		},
+		{
+			name: "annotated module variable accessed in method is still detected",
+			code: `
+state: dict = {}
+
+class Service:
+    def load(self):
+        return state
+`,
+			wantFindings: 1,
+		},
+	}
+
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			p := parser.New()
+			result, err := p.Parse(context.Background(), []byte(tt.code))
+			if err != nil {
+				t.Fatalf("Parse error: %v", err)
+			}
+
+			detector := NewHiddenDependencyDetector()
+			findings := filterBySubtype(detector.Analyze(result.AST, "test.py"), string(domain.HiddenDepModuleVariable))
+
+			if len(findings) != tt.wantFindings {
+				t.Errorf("got %d module_variable findings, want %d", len(findings), tt.wantFindings)
+			}
+		})
 	}
 }
 
@@ -520,6 +664,120 @@ class Service:
 	instantiationFindings := filterBySubtype(findings, string(domain.ConcreteDepInstantiation))
 	if len(instantiationFindings) == 0 {
 		t.Error("expected to find direct instantiation")
+	}
+}
+
+func TestConcreteDependencyDetector_AnnotatedDirectInstantiation(t *testing.T) {
+	tests := []struct {
+		name      string
+		code      string
+		wantCount int
+		wantClass string
+	}{
+		{
+			name: "annotated self attribute instantiation in __init__",
+			code: `
+class PostgresClient:
+    pass
+
+class Service:
+    def __init__(self):
+        self.db: PostgresClient = PostgresClient()
+`,
+			wantCount: 1,
+			wantClass: "PostgresClient",
+		},
+		{
+			name: "annotated local variable instantiation in __init__",
+			code: `
+class PostgresClient:
+    pass
+
+class Service:
+    def __init__(self):
+        db: PostgresClient = PostgresClient()
+        self.db = db
+`,
+			wantCount: 1,
+			wantClass: "PostgresClient",
+		},
+		{
+			name: "abstract annotation with concrete instantiation in __init__",
+			code: `
+class PostgresRepo:
+    pass
+
+class Service:
+    def __init__(self):
+        self.repo: AbstractRepo = PostgresRepo()
+`,
+			wantCount: 1,
+			wantClass: "PostgresRepo",
+		},
+		{
+			name: "annotated instantiation inside else branch",
+			code: `
+class PostgresRepo:
+    pass
+
+class Service:
+    def __init__(self, use_injected):
+        if use_injected:
+            self.repo = None
+        else:
+            self.repo: PostgresRepo = PostgresRepo()
+`,
+			wantCount: 1,
+			wantClass: "PostgresRepo",
+		},
+		{
+			name: "bare attribute annotation without value produces no finding",
+			code: `
+class Service:
+    def __init__(self):
+        self.db: PostgresClient
+`,
+			wantCount: 0,
+		},
+		{
+			name: "annotated assignment to None produces no finding",
+			code: `
+class Service:
+    def __init__(self):
+        self.db: Optional[PostgresClient] = None
+`,
+			wantCount: 0,
+		},
+		{
+			name: "annotated abstract and builtin instantiations produce no finding",
+			code: `
+class Service:
+    def __init__(self):
+        self.repo: AbstractRepo = AbstractRepo()
+        self.items: list[str] = list()
+`,
+			wantCount: 0,
+		},
+	}
+
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			p := parser.New()
+			result, err := p.Parse(context.Background(), []byte(tt.code))
+			if err != nil {
+				t.Fatalf("Parse error: %v", err)
+			}
+
+			detector := NewConcreteDependencyDetector()
+			findings := filterBySubtype(detector.Analyze(result.AST, "test.py"), string(domain.ConcreteDepInstantiation))
+
+			if len(findings) != tt.wantCount {
+				t.Fatalf("got %d instantiation findings, want %d", len(findings), tt.wantCount)
+			}
+			if tt.wantClass != "" && findings[0].Details["instantiated_class"] != tt.wantClass {
+				t.Errorf("instantiated_class = %v, want %q", findings[0].Details["instantiated_class"], tt.wantClass)
+			}
+		})
 	}
 }
 
