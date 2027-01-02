@@ -4333,13 +4333,13 @@ windows, so a nested window is counted once instead of twice.</p>
 <td><code>sort_by</code></td>
 <td>string</td>
 <td><code>"similarity"</code></td>
-<td><code>similarity</code>, <code>size</code>, <code>location</code>, <code>type</code>.</td>
+<td>Order of the listed pairs and groups: <code>similarity</code> (most similar pairs first), <code>size</code> (most cloned lines first), <code>location</code> (file, then line) or <code>type</code> (Type-1 first). Applied before <code>max_results</code>.</td>
 </tr>
 <tr>
 <td><code>group_clones</code></td>
 <td>bool</td>
 <td><code>true</code></td>
-<td>Group related clones.</td>
+<td>Group related clones. <code>false</code> lists pairs only, without groups or the suggestions built from them.</td>
 </tr>
 </tbody>
 </table>

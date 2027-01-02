@@ -4282,13 +4282,13 @@
 <td><code>sort_by</code></td>
 <td>string</td>
 <td><code>"similarity"</code></td>
-<td><code>similarity</code>, <code>size</code>, <code>location</code>, <code>type</code>.</td>
+<td>Ordre des paires et des groupes listés : <code>similarity</code> (paires les plus similaires d'abord), <code>size</code> (le plus de lignes clonées d'abord), <code>location</code> (fichier, puis ligne) ou <code>type</code> (Type-1 d'abord). Appliqué avant <code>max_results</code>.</td>
 </tr>
 <tr>
 <td><code>group_clones</code></td>
 <td>bool</td>
 <td><code>true</code></td>
-<td>Regroupe les clones associés.</td>
+<td>Regroupe les clones associés. <code>false</code> ne liste que les paires, sans les groupes ni les suggestions qui en découlent.</td>
 </tr>
 </tbody>
 </table>

@@ -4282,13 +4282,13 @@
 <td><code>sort_by</code></td>
 <td>string</td>
 <td><code>"similarity"</code></td>
-<td><code>similarity</code>、<code>size</code>、<code>location</code>、<code>type</code>。</td>
+<td>所列克隆对和克隆组的排序方式：<code>similarity</code>（最相似的克隆对在前）、<code>size</code>（克隆行数最多的在前）、<code>location</code>（按文件、再按行）或 <code>type</code>（Type-1 在前）。在 <code>max_results</code> 之前应用。</td>
 </tr>
 <tr>
 <td><code>group_clones</code></td>
 <td>bool</td>
 <td><code>true</code></td>
-<td>对相关克隆进行分组。</td>
+<td>对相关克隆进行分组。<code>false</code> 时只列出克隆对，不列出克隆组及由其生成的建议。</td>
 </tr>
 </tbody>
 </table>

@@ -4282,13 +4282,13 @@
 <td><code>sort_by</code></td>
 <td>string</td>
 <td><code>"similarity"</code></td>
-<td><code>similarity</code>, <code>size</code>, <code>location</code>, <code>type</code> のいずれか。</td>
+<td>一覧に出すペアとグループの並び順。<code>similarity</code>（類似度の高いペアから）、<code>size</code>（クローン行数の多い順）、<code>location</code>（ファイル、行の順）、<code>type</code>（Type-1 から）のいずれか。<code>max_results</code> より先に適用されます。</td>
 </tr>
 <tr>
 <td><code>group_clones</code></td>
 <td>bool</td>
 <td><code>true</code></td>
-<td>関連するクローンをグループ化します。</td>
+<td>関連するクローンをグループ化します。<code>false</code> の場合はペアだけを一覧に出し、グループとそこから作られる提案は出しません。</td>
 </tr>
 </tbody>
 </table>
