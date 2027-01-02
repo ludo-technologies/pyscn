@@ -51,7 +51,7 @@ Détection de code mort.
 | `detect_after_continue`          | bool   | `true`       | Signale les instructions après `continue`. |
 | `detect_after_raise`             | bool   | `true`       | Signale les instructions après `raise`. |
 | `detect_unreachable_branches`    | bool   | `true`       | Signale les branches qui ne peuvent jamais être empruntées. |
-| `ignore_patterns`                | string[] | `[]`       | Motifs regex pour les lignes à ignorer. |
+| `ignore_patterns`                | string[] | `[]`       | Motifs regex comparés à la première ligne source d'un résultat ; les correspondances sont supprimées. |
 
 ---
 

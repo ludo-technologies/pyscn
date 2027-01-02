@@ -51,7 +51,7 @@
 | `detect_after_continue`          | bool     | `true`       | 标记 `continue` 之后的语句。 |
 | `detect_after_raise`             | bool     | `true`       | 标记 `raise` 之后的语句。 |
 | `detect_unreachable_branches`    | bool     | `true`       | 标记永远不会执行的分支。 |
-| `ignore_patterns`                | string[] | `[]`         | 要忽略的行的正则表达式模式。 |
+| `ignore_patterns`                | string[] | `[]`         | 与检测结果的首行源代码匹配的正则表达式模式；匹配项将被抑制。 |
 
 ---
 

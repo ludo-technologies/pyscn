@@ -907,6 +907,36 @@ func TestCheckDeadCodeUsesConfigBooleanOverrides(t *testing.T) {
 	}
 }
 
+func TestCheckDeadCodeUsesConfiguredIgnorePatterns(t *testing.T) {
+	tempDir := t.TempDir()
+	sourcePath := filepath.Join(tempDir, "dead.py")
+	source := "def sample():\n    return 1\n    print('unreachable')\n"
+	if err := os.WriteFile(sourcePath, []byte(source), 0o644); err != nil {
+		t.Fatalf("failed to write source file: %v", err)
+	}
+
+	for name, config := range map[string]string{
+		".pyscn.toml":    "[dead_code]\nignore_patterns = ['^\\s*print\\(']\n",
+		"pyproject.toml": "[tool.pyscn.dead_code]\nignore_patterns = ['^\\s*print\\(']\n",
+	} {
+		t.Run(name, func(t *testing.T) {
+			configPath := filepath.Join(t.TempDir(), name)
+			if err := os.WriteFile(configPath, []byte(config), 0o644); err != nil {
+				t.Fatalf("failed to write config file: %v", err)
+			}
+
+			checkCmd := NewCheckCommand().CreateCobraCommand()
+			var output bytes.Buffer
+			checkCmd.SetOut(&output)
+			checkCmd.SetErr(&output)
+			checkCmd.SetArgs([]string{"--select", "deadcode", "--config", configPath, sourcePath})
+			if err := checkCmd.Execute(); err != nil {
+				t.Fatalf("expected dead-code check to honor ignore_patterns, got: %v, output: %s", err, output.String())
+			}
+		})
+	}
+}
+
 func TestCheckMockdataUsesConfiguredKeyword(t *testing.T) {
 	tempDir := t.TempDir()
 	sourcePath := filepath.Join(tempDir, "data.py")
