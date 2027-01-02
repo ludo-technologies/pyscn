@@ -2124,3 +2124,260 @@ class Passed:
 		assert.Equal(t, 1, result.CouplingCount, "unexpected CBO for %s", className)
 	}
 }
+
+func TestCBOAnalyzer_IsAbstractClass(t *testing.T) {
+	tests := []struct {
+		name     string
+		code     string
+		expected map[string]bool
+	}{
+		{
+			name: "bare abstractmethod decorator",
+			code: `
+from abc import ABC, abstractmethod
+
+class Shape(ABC):
+    def concrete(self):
+        return 1
+
+    @abstractmethod
+    def area(self) -> float:
+        ...
+`,
+			expected: map[string]bool{"Shape": true},
+		},
+		{
+			name: "qualified abstractmethod decorators",
+			code: `
+import abc
+import pkg.abc
+
+class DottedAbstract(abc.ABC):
+    @abc.abstractmethod
+    def render(self):
+        pass
+
+class DeepDottedAbstract:
+    @pkg.abc.abstractmethod
+    def compute(self):
+        pass
+`,
+			expected: map[string]bool{
+				"DottedAbstract":     true,
+				"DeepDottedAbstract": true,
+			},
+		},
+		{
+			name: "async abstract methods",
+			code: `
+import abc
+from abc import abstractmethod
+
+class AsyncBare:
+    @abstractmethod
+    async def fetch(self):
+        pass
+
+class AsyncQualified:
+    @abc.abstractmethod
+    async def send(self):
+        pass
+`,
+			expected: map[string]bool{
+				"AsyncBare":      true,
+				"AsyncQualified": true,
+			},
+		},
+		{
+			name: "stacked property classmethod staticmethod decorators",
+			code: `
+from abc import ABC, abstractmethod
+
+class StackedProperty(ABC):
+    @property
+    @abstractmethod
+    def value(self):
+        pass
+
+class StackedClassmethod(ABC):
+    @classmethod
+    @abstractmethod
+    def from_dict(cls, data):
+        pass
+
+class StackedStaticmethod(ABC):
+    @staticmethod
+    @abstractmethod
+    def validate(x):
+        pass
+`,
+			expected: map[string]bool{
+				"StackedProperty":     true,
+				"StackedClassmethod":  true,
+				"StackedStaticmethod": true,
+			},
+		},
+		{
+			name: "called abstractmethod decorators",
+			code: `
+import abc
+from abc import abstractmethod
+
+class CalledBare:
+    @abstractmethod()
+    def run(self):
+        pass
+
+class CalledQualified:
+    @abc.abstractmethod()
+    def stop(self):
+        pass
+`,
+			expected: map[string]bool{
+				"CalledBare":      true,
+				"CalledQualified": true,
+			},
+		},
+		{
+			name: "abstract method inside conditional block in class body",
+			code: `
+import sys
+from abc import ABC, abstractmethod
+
+class ConditionalAbstract(ABC):
+    if sys.version_info >= (3, 11):
+        @abstractmethod
+        def run(self):
+            pass
+`,
+			expected: map[string]bool{"ConditionalAbstract": true},
+		},
+		{
+			name: "concrete classes and ABC without abstractmethod remain false",
+			code: `
+from abc import ABC, ABCMeta
+
+class EmptyClass:
+    pass
+
+class ConcreteClass:
+    def run(self):
+        return 1
+
+class ABCWithoutAbstractMethod(ABC):
+    def run(self):
+        return 1
+
+class MetaWithoutAbstractMethod(metaclass=ABCMeta):
+    pass
+`,
+			expected: map[string]bool{
+				"EmptyClass":                false,
+				"ConcreteClass":             false,
+				"ABCWithoutAbstractMethod":  false,
+				"MetaWithoutAbstractMethod": false,
+			},
+		},
+		{
+			name: "substring and argument decorators are not matched",
+			code: `
+class SimilarDecorators:
+    @my_abstractmethod
+    def one(self):
+        pass
+
+    @abstractmethod_wrapper
+    def two(self):
+        pass
+
+    @other(abstractmethod)
+    def three(self):
+        pass
+
+    @other(abc.abstractmethod)
+    def four(self):
+        pass
+`,
+			expected: map[string]bool{"SimilarDecorators": false},
+		},
+		{
+			name: "nested abstract class does not mark enclosing concrete class",
+			code: `
+from abc import ABC, abstractmethod
+
+class Outer:
+    class Inner(ABC):
+        @abstractmethod
+        def work(self):
+            pass
+
+    def run(self):
+        return 1
+`,
+			expected: map[string]bool{
+				"Outer": false,
+				"Inner": true,
+			},
+		},
+		{
+			name: "local abstract class or function in method does not mark outer class",
+			code: `
+from abc import ABC, abstractmethod
+
+class OuterWithLocals:
+    def build(self):
+        class LocalAbstract(ABC):
+            @abstractmethod
+            def work(self):
+                pass
+
+        @abstractmethod
+        def local_fn():
+            pass
+
+        return LocalAbstract, local_fn
+`,
+			expected: map[string]bool{
+				"OuterWithLocals": false,
+				"LocalAbstract":   true,
+			},
+		},
+		{
+			name: "abstractmethod on class itself does not mark class abstract",
+			code: `
+from abc import abstractmethod
+
+@abstractmethod
+class ClassDecoratedOnly:
+    def run(self):
+        pass
+`,
+			expected: map[string]bool{"ClassDecoratedOnly": false},
+		},
+	}
+
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			ast, err := parseCode(tt.code)
+			require.NoError(t, err)
+
+			results, err := NewCBOAnalyzer(DefaultCBOOptions()).AnalyzeClasses(ast, "test.py")
+			require.NoError(t, err)
+
+			resultMap := make(map[string]*CBOResult, len(results))
+			for _, result := range results {
+				resultMap[result.ClassName] = result
+			}
+
+			for className, want := range tt.expected {
+				result, found := resultMap[className]
+				require.True(t, found, "class %s not found in results", className)
+				assert.Equal(t, want, result.IsAbstract, "unexpected IsAbstract for class %s", className)
+			}
+		})
+	}
+
+	t.Run("nil class node returns false", func(t *testing.T) {
+		assert.False(t, NewCBOAnalyzer(DefaultCBOOptions()).isAbstractClass(nil))
+	})
+}

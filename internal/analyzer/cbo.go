@@ -1321,13 +1321,21 @@ func (a *CBOAnalyzer) isAbstractClass(classNode *parser.Node) bool {
 	hasAbstractMethod := false
 
 	a.walkNode(classNode, func(node *parser.Node) bool {
+		if hasAbstractMethod {
+			return false
+		}
+		if node != classNode && node.Type == parser.NodeClassDef {
+			return false
+		}
 		if node.Type == parser.NodeFunctionDef || node.Type == parser.NodeAsyncFunctionDef {
 			for _, decorator := range node.Decorator {
-				if decorator != nil && strings.Contains(decorator.Name, "abstractmethod") {
+				name := decoratorQualifiedName(decorator)
+				if name == "abstractmethod" || hasDecoratorSuffix(name, ".abstractmethod") {
 					hasAbstractMethod = true
-					return false
+					break
 				}
 			}
+			return false
 		}
 		return true
 	})
