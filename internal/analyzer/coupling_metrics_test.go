@@ -27,6 +27,29 @@ func TestCouplingMetricsAllIsolatedModulesHaveNoDeviation(t *testing.T) {
 	assert.Zero(t, graph.SystemMetrics.MainSequenceDeviation)
 	assert.Zero(t, graph.SystemMetrics.AverageInstability)
 	assert.Empty(t, graph.SystemMetrics.RefactoringPriority)
+	assert.Empty(t, graph.SystemMetrics.StableModules)
+	assert.Empty(t, graph.SystemMetrics.InstableModules)
+	assert.Empty(t, graph.SystemMetrics.ZoneOfPain)
+	assert.Empty(t, graph.SystemMetrics.ZoneOfUselessness)
+	assert.Empty(t, graph.SystemMetrics.MainSequence)
+}
+
+func TestCouplingMetricsExcludeIsolatedModulesFromClassifications(t *testing.T) {
+	graph := dependencyGraphWithModules("entry", "leaf", "isolated_concrete", "isolated_abstract")
+	graph.AddDependency("entry", "leaf", DependencyEdgeImport, nil)
+	graph.Nodes["isolated_abstract"].ClassCount = 1
+	graph.Nodes["isolated_abstract"].AbstractClassCount = 1
+
+	calculateTestCouplingMetrics(t, graph)
+
+	require.True(t, IsIsolatedModule(graph.ModuleMetrics["isolated_concrete"]))
+	require.True(t, IsIsolatedModule(graph.ModuleMetrics["isolated_abstract"]))
+
+	assert.Equal(t, []string{"leaf"}, graph.SystemMetrics.StableModules)
+	assert.Equal(t, []string{"entry"}, graph.SystemMetrics.InstableModules)
+	assert.Empty(t, graph.SystemMetrics.ZoneOfPain)
+	assert.Empty(t, graph.SystemMetrics.ZoneOfUselessness)
+	assert.Equal(t, []string{"entry"}, graph.SystemMetrics.MainSequence)
 }
 
 func TestCouplingMetricsExcludeIsolatedModulesFromAverages(t *testing.T) {
